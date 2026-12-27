@@ -1,0 +1,168 @@
+// Chamos Web - GPL-3.0-or-later
+// Pantallas. Todo el texto de otras personas se pone con textContent (nunca con innerHTML).
+
+export function el(tag, props = {}, ...hijos) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') e.className = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const h of hijos.flat()) if (h != null) e.append(h.nodeType ? h : document.createTextNode(String(h)));
+  return e;
+}
+
+const COLORES = ['#29c5ff', '#ff2d95', '#b6ff00', '#ff9100', '#b388ff', '#ffea00', '#00ff9c', '#3d7bff'];
+function color(t) { let h = 0; for (const c of t) h = (h * 31 + c.charCodeAt(0)) >>> 0; return COLORES[h % COLORES.length]; }
+export function avatar(nombre) {
+  const c = color(nombre || '?');
+  const a = el('div', { class: 'avatar' }, (nombre || '?').trim().charAt(0).toUpperCase());
+  a.style.background = c; a.style.color = '#001018'; a.style.boxShadow = '0 0 10px ' + c;
+  return a;
+}
+const hora = (ts) => {
+  if (!ts) return '';
+  const d = new Date(ts), h = new Date();
+  return d.toDateString() === h.toDateString() ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    : d.toLocaleDateString([], { day: '2-digit', month: '2-digit' });
+};
+
+/* ---------- acceso ---------- */
+export function pantallaAcceso(raiz, onEntrar) {
+  raiz.replaceChildren();
+  const usuario = el('input', { class: 'campo', placeholder: 'Usuario (por ejemplo @tunombre:matrix.org)', autocomplete: 'username', autocapitalize: 'none' });
+  const clave = el('input', { class: 'campo', type: 'password', placeholder: 'Contraseña', autocomplete: 'current-password' });
+  const error = el('p', { class: 'msg-error' });
+  const boton = el('button', { class: 'boton', type: 'submit' }, 'Entrar');
+  const form = el('form', {}, usuario, clave, error, boton);
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!usuario.value.trim() || !clave.value) { error.textContent = 'Escribe tu usuario y tu contraseña.'; return; }
+    boton.disabled = true; error.textContent = '';
+    try { await onEntrar(usuario.value, clave.value); }
+    catch (er) { error.textContent = mensajeError(er); boton.disabled = false; }
+  });
+  raiz.append(el('div', { class: 'acceso' },
+    el('h1', { class: 'neon-titulo' }, 'Chamos'),
+    el('p', { class: 'sub suave' }, 'Tus chats, ahora también en la web.'),
+    el('div', { class: 'tarjeta' }, form,
+      el('p', { class: 'suave', style: 'margin:14px 0 0;font-size:.82rem' },
+        'Usa la misma cuenta que en la app Chamos. Por seguridad, la web nunca restablece tu identidad: eso solo se hace desde la app.')),
+    el('p', { class: 'suave', style: 'text-align:center;font-size:.8rem;margin-top:16px' },
+      el('a', { href: 'https://chamos.pages.dev/privacidad.html', target: '_blank', rel: 'noopener' }, 'Privacidad'), ' · Código abierto GPL-3.0')));
+}
+function mensajeError(e) {
+  const c = e && (e.errcode || e.name);
+  if (c === 'M_FORBIDDEN') return 'Usuario o contraseña incorrectos.';
+  if (c === 'M_LIMIT_EXCEEDED') return 'Demasiados intentos. Espera un momento.';
+  if (c === 'M_USER_DEACTIVATED') return 'Esta cuenta está desactivada.';
+  if (e && (e.httpStatus === 400 || e.httpStatus === 405 || c === 'M_UNRECOGNIZED' || c === 'M_UNKNOWN'))
+    return 'matrix.org no aceptó el inicio de sesión con contraseña desde la web. Avísanos para activar el inicio por cuenta Matrix.';
+  return 'No se pudo conectar. Revisa tu internet e intenta otra vez.';
+}
+
+/* ---------- aplicación ---------- */
+export function pantallaApp(raiz, B, salir) {
+  raiz.replaceChildren();
+  let pestana = 'chats', salaAbierta = null, salas = [], cuentaVerificada = true, bannerCerrado = false;
+
+  const cab = el('div', { class: 'cabecera' }, el('h2', { class: 'neon-titulo' }, 'Chamos'),
+    el('button', { class: 'icono', title: 'Cerrar sesión', onclick: () => { if (confirm('¿Cerrar sesión en este navegador?')) salir(); } }, 'Salir'));
+  const banda = el('div');
+  const centro = el('div', { class: 'cuerpo sin-chat' });
+  const barra = el('div', { class: 'barra' });
+  raiz.append(cab, banda, centro, barra);
+
+  const PESTANAS = [['chats', 'Chats'], ['estados', 'Estados'], ['videos', 'Videos'], ['muro', 'Muro'], ['telefono', 'Mi teléfono']];
+  function pintarBarra() {
+    barra.replaceChildren(...PESTANAS.map(([id, t]) => el('button', { class: id === pestana ? 'on' : '', onclick: () => { pestana = id; salaAbierta = null; todo(); } }, t)));
+  }
+  function pintarBanda() {
+    banda.replaceChildren();
+    if (!cuentaVerificada && !bannerCerrado && !B.demo || (B.demo && !bannerCerrado)) {
+      banda.append(el('div', { class: 'aviso-banda' },
+        'Este dispositivo aún no está verificado: los mensajes cifrados viejos no se pueden leer.',
+        el('button', { onclick: () => { pestana = 'verificar'; salaAbierta = null; todo(); } }, 'Cómo verificar')));
+    }
+  }
+
+  async function pintarChats() {
+    centro.className = 'cuerpo ' + (salaAbierta ? 'con-chat' : 'sin-chat');
+    const lista = el('div', { class: 'col-lista' });
+    if (!salas.length) lista.append(el('div', { class: 'vacio' }, 'Todavía no hay chats. Abre la app Chamos para crear uno.'));
+    for (const s of salas) {
+      lista.append(el('div', { class: 'sala' + (s.id === salaAbierta ? ' activa' : ''), onclick: () => abrirSala(s.id) },
+        avatar(s.nombre),
+        el('div', { class: 'datos' }, el('div', { class: 'nombre' }, s.nombre), el('div', { class: 'ultimo' }, s.ultimo || '')),
+        el('div', {}, el('div', { class: 'hora' }, hora(s.ts)), s.noLeidos ? el('div', { class: 'insignia' }, s.noLeidos > 99 ? '99+' : s.noLeidos) : null)));
+    }
+    const chat = el('div', { class: 'col-chat' });
+    centro.replaceChildren(lista, chat);
+    if (salaAbierta) await pintarSala(chat); else chat.append(el('div', { class: 'vacio' }, 'Elige un chat para empezar.'));
+  }
+
+  async function pintarSala(chat) {
+    const s = salas.find(x => x.id === salaAbierta); if (!s) return;
+    const msgs = await B.mensajes(salaAbierta);
+    const lista = el('div', { class: 'mensajes' });
+    lista.append(el('button', { class: 'cargar', onclick: async () => { await B.masAntiguos(salaAbierta); todo(); } }, 'Cargar mensajes anteriores'));
+    let ultimoDe = null;
+    for (const m of msgs) {
+      const b = el('div', { class: 'burbuja' + (m.yo ? ' yo' : '') + (m.tipo === 'cifrado' ? ' cifrado' : '') });
+      if (!m.yo && !s.directo && m.de !== ultimoDe) b.append(el('div', { class: 'quien' }, m.nombreDe));
+      if (m.tipo === 'cifrado') b.append('Mensaje cifrado. Verifica este dispositivo para leerlo.');
+      else if (m.tipo === 'imagen' || m.tipo === 'video' || m.tipo === 'audio') cuerpoMedia(b, m);
+      else if (m.tipo === 'archivo') b.append('Archivo: ' + m.texto);
+      else b.append(m.texto);
+      b.append(el('div', { class: 'h' }, hora(m.ts)));
+      lista.append(b); ultimoDe = m.de;
+    }
+    const caja = el('textarea', { rows: '1', placeholder: 'Escribe un mensaje', autocomplete: 'off' });
+    const enviar = async () => { const t = caja.value.trim(); if (!t) return; caja.value = ''; try { await B.enviar(salaAbierta, t); } catch (e) { alert('No se pudo enviar el mensaje.'); caja.value = t; } todo(); };
+    caja.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviar(); } });
+    chat.append(
+      el('div', { class: 'chat-cab' }, el('button', { class: 'icono', onclick: () => { salaAbierta = null; todo(); } }, 'Atrás'), avatar(s.nombre), el('div', { class: 'nombre' }, s.nombre)),
+      lista, el('div', { class: 'compositor' }, caja, el('button', { class: 'boton', onclick: enviar }, 'Enviar')));
+    lista.scrollTop = lista.scrollHeight;
+    B.marcarLeido(salaAbierta);
+  }
+
+  function cuerpoMedia(b, m) {
+    if (m.cifradoArchivo || !m.mxc) { b.append((m.tipo === 'imagen' ? 'Foto' : m.tipo === 'video' ? 'Video' : 'Audio') + ' cifrado: ábrelo en la app por ahora.'); return; }
+    const marca = el('div', { class: 'suave' }, 'Cargando…'); b.append(marca);
+    B.urlMedia(m.mxc, m.tipo === 'imagen' ? 480 : 0, m.tipo === 'imagen' ? 480 : 0).then(u => {
+      if (!u) { marca.textContent = 'No se pudo cargar.'; return; }
+      marca.replaceWith(m.tipo === 'imagen' ? el('img', { src: u, alt: m.texto }) : m.tipo === 'video' ? el('video', { src: u, controls: true, preload: 'metadata' }) : el('audio', { src: u, controls: true }));
+    }).catch(() => { marca.textContent = 'No se pudo cargar.'; });
+  }
+
+  async function abrirSala(id) { salaAbierta = id; await todo(); }
+
+  function pintarPronto(titulo, texto) {
+    centro.className = 'cuerpo';
+    centro.replaceChildren(el('div', { class: 'pronto' }, el('div', { class: 'tarjeta' }, el('h3', { class: 'neon-titulo' }, titulo), el('p', { class: 'suave' }, texto))));
+  }
+  function pintarVerificar() {
+    centro.className = 'cuerpo';
+    centro.replaceChildren(el('div', { class: 'pronto' }, el('div', { class: 'tarjeta', style: 'text-align:left' },
+      el('h3', { class: 'neon-titulo' }, 'Verificar este dispositivo'),
+      el('p', {}, 'Para leer tus mensajes cifrados viejos hay dos formas, y estamos terminando de prepararlas:'),
+      el('p', {}, '1. Código QR: escanéalo con la app Chamos de tu teléfono.'),
+      el('p', {}, '2. Clave de recuperación: escribe la contraseña de recuperación de tus mensajes.'),
+      el('p', { class: 'suave' }, 'Si no puedes verificar: restablece tu identidad desde la aplicación o crea una cuenta nueva.'),
+      el('button', { class: 'boton sec', onclick: () => { pestana = 'chats'; todo(); } }, 'Volver'))));
+  }
+
+  async function todo() {
+    pintarBarra(); pintarBanda();
+    if (pestana === 'chats') { salas = await B.salas(); await pintarChats(); }
+    else if (pestana === 'verificar') pintarVerificar();
+    else if (pestana === 'estados') pintarPronto('Estados', 'Aquí verás los estados de tus contactos. Está en preparación.');
+    else if (pestana === 'videos') pintarPronto('Videos', 'Los videos de Chamos llegarán a la web muy pronto.');
+    else if (pestana === 'muro') pintarPronto('Muro', 'El Muro, la red social de Chamos, llegará a la web muy pronto.');
+    else if (pestana === 'telefono') pintarPronto('Mi teléfono', 'Aquí podrás ver dónde está tu teléfono y hacerlo sonar. Está en preparación.');
+  }
+  B.alCambiar(() => { if (pestana === 'chats') todo(); });
+  B.verificado().then(v => { cuentaVerificada = v; pintarBanda(); });
+  todo();
+}
