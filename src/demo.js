@@ -20,6 +20,7 @@ const msgs = {
 
 export function crearDemo() {
   let oyente = null;
+  if (typeof window !== 'undefined') window.__cambio = () => oyente && oyente(); // solo para pruebas del modo demostración
   return {
     demo: true,
     usuario: '@yo:matrix.org',

@@ -116,16 +116,19 @@ export function pantallaApp(raiz, B, salir) {
   const EMOJIS = ['😀','😂','🤣','😊','😍','😘','😎','🤔','😢','😭','😡','🥳','😴','🤗','🙄','😅','👍','👎','👏','🙏','💪','🔥','❤️','💔','🎉','✨','⭐','🇻🇪','🌴','☀️','🍺','🍕','🎶','⚽','🚗','🏠','📞','💬','👀','🤝','🙌','😇','🤩','😜','🥺','😱','🤯','🫡'];
   const REACCIONES = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
   const PUNITO = '\uD83D\uDC4A Puñito';
-  let respondiendo = null, panelEmoji = false;
+  let respondiendo = null, panelEmoji = false, chatActual = null;
+  const borradores = {};
   let grab = null; // {rec, flujo, trozos, t0}
 
   async function pintarSala(chat) {
     const s = salas.find(x => x.id === salaAbierta); if (!s) return;
-    const msgs = await B.mensajes(salaAbierta);
     const lista = el('div', { class: 'mensajes' });
-    lista.append(el('button', { class: 'cargar', onclick: async () => { await B.masAntiguos(salaAbierta); todo(); } }, 'Cargar mensajes anteriores'));
-    let ultimoDe = null, abierto = null;
+    let abierto = null;
     const refrescar = () => todo();
+    const llenar = (msgs) => {
+    lista.replaceChildren();
+    lista.append(el('button', { class: 'cargar', onclick: async () => { await B.masAntiguos(salaAbierta); todo(); } }, 'Cargar mensajes anteriores'));
+    let ultimoDe = null; abierto = null;
     for (const m of msgs) {
       if (m.tipo === 'texto' && m.texto.trim() === PUNITO) {
         lista.append(el('div', { class: 'punito' + (m.yo ? ' yo' : '') }, el('span', {}, '\uD83D\uDC4A'), el('div', {}, (m.yo ? 'Mandaste un puñito' : m.nombreDe + ' te mandó un puñito')), el('div', { class: 'h' }, hora(m.ts))));
@@ -157,12 +160,17 @@ export function pantallaApp(raiz, B, salir) {
       }
       lista.append(b); ultimoDe = m.de;
     }
+    };
+    llenar(await B.mensajes(salaAbierta));
     const caja = el('textarea', { rows: '1', placeholder: 'Escribe un mensaje', autocomplete: 'off' });
+    caja.value = borradores[salaAbierta] || '';
+    caja.addEventListener('input', () => { borradores[salaAbierta] = caja.value; });
     const aviso = el('div', { class: 'msg-error', style: 'padding:0 12px;margin:0' });
     const enviar = async () => {
-      const t = caja.value.trim(); if (!t) return; caja.value = '';
-      const r = respondiendo; respondiendo = null;
-      try { await B.enviar(salaAbierta, t, r && r.id); } catch (e) { alert('No se pudo enviar el mensaje.'); caja.value = t; } todo();
+      const t = caja.value.trim(); if (!t) return; caja.value = ''; borradores[salaAbierta] = '';
+      const r = respondiendo;
+      try { await B.enviar(salaAbierta, t, r && r.id); respondiendo = null; } catch (e) { alert('No se pudo enviar el mensaje.'); caja.value = t; borradores[salaAbierta] = t; }
+      if (r) { await todo(); } else { await chatActual.refrescar(); caja.focus(); }
     };
     caja.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviar(); } });
 
@@ -173,7 +181,7 @@ export function pantallaApp(raiz, B, salir) {
         aviso.textContent = 'Enviando ' + f.name + '…';
         try { await B.enviarArchivo(salaAbierta, f, r && r.id); aviso.textContent = ''; } catch (e) { aviso.textContent = 'No se pudo enviar ' + f.name + '.'; }
       }
-      entrada.value = ''; todo();
+      entrada.value = ''; if (r) await todo(); else await chatActual.refrescar();
     });
     const bVoz = el('button', { class: 'icono', title: 'Nota de voz' }, '🎤');
     bVoz.addEventListener('click', async () => {
@@ -212,8 +220,9 @@ export function pantallaApp(raiz, B, salir) {
     chat.append(
       el('div', { class: 'chat-cab' }, el('button', { class: 'icono', onclick: () => { salaAbierta = null; respondiendo = null; todo(); } }, 'Atrás'), avatar(s.nombre), el('div', { class: 'nombre' }, s.nombre)),
       lista, cita, aviso, panel,
-      el('div', { class: 'compositor' }, el('button', { class: 'icono', title: 'Adjuntar foto, video o archivo', onclick: () => entrada.click() }, '📎'), entrada, bEmoji, bPunito, caja, bVoz, cancelarVoz, el('button', { class: 'boton', onclick: enviar }, 'Enviar')));
+      el('div', { class: 'compositor' }, el('button', { class: 'icono', title: 'Adjuntar foto, video o archivo', onclick: () => entrada.click() }, '📎'), entrada, bEmoji, bPunito, caja, bVoz, cancelarVoz, el('button', { class: 'boton', type: 'button', onmousedown: (e) => e.preventDefault(), onclick: enviar }, 'Enviar')));
     lista.scrollTop = lista.scrollHeight;
+    chatActual = { id: salaAbierta, async refrescar() { const bajo = lista.scrollHeight - lista.scrollTop - lista.clientHeight < 80; llenar(await B.mensajes(salaAbierta)); if (bajo) lista.scrollTop = lista.scrollHeight; } };
     B.marcarLeido(salaAbierta);
   }
 
@@ -238,7 +247,7 @@ export function pantallaApp(raiz, B, salir) {
     } }, 'Descargar'));
   }
 
-  async function abrirSala(id) { salaAbierta = id; await todo(); }
+  async function abrirSala(id) { salaAbierta = id; chatActual = null; await todo(); }
 
   function pintarPronto(titulo, texto) {
     centro.className = 'cuerpo';
@@ -343,7 +352,10 @@ export function pantallaApp(raiz, B, salir) {
     else if (pestana === 'muro') pintarPronto('Muro', 'El Muro, la red social de Chamos, llegará a la web muy pronto.');
     else if (pestana === 'telefono') pintarPronto('Mi teléfono', 'Aquí podrás ver dónde está tu teléfono y hacerlo sonar. Está en preparación.');
   }
-  B.alCambiar(() => { if (pestana === 'chats') todo(); });
+  B.alCambiar(() => {
+    if (pestana !== 'chats') return;
+    if (salaAbierta && chatActual && chatActual.id === salaAbierta) chatActual.refrescar(); else todo();
+  });
   B.verificado().then(v => { cuentaVerificada = v; pintarBanda(); });
   todo();
 }
