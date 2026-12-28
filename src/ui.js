@@ -113,39 +113,129 @@ export function pantallaApp(raiz, B, salir) {
     if (salaAbierta) await pintarSala(chat); else chat.append(el('div', { class: 'vacio' }, 'Elige un chat para empezar.'));
   }
 
+  const EMOJIS = ['😀','😂','🤣','😊','😍','😘','😎','🤔','😢','😭','😡','🥳','😴','🤗','🙄','😅','👍','👎','👏','🙏','💪','🔥','❤️','💔','🎉','✨','⭐','🇻🇪','🌴','☀️','🍺','🍕','🎶','⚽','🚗','🏠','📞','💬','👀','🤝','🙌','😇','🤩','😜','🥺','😱','🤯','🫡'];
+  const REACCIONES = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
+  const PUNITO = '\uD83D\uDC4A Puñito';
+  let respondiendo = null, panelEmoji = false;
+  let grab = null; // {rec, flujo, trozos, t0}
+
   async function pintarSala(chat) {
     const s = salas.find(x => x.id === salaAbierta); if (!s) return;
     const msgs = await B.mensajes(salaAbierta);
     const lista = el('div', { class: 'mensajes' });
     lista.append(el('button', { class: 'cargar', onclick: async () => { await B.masAntiguos(salaAbierta); todo(); } }, 'Cargar mensajes anteriores'));
-    let ultimoDe = null;
+    let ultimoDe = null, abierto = null;
+    const refrescar = () => todo();
     for (const m of msgs) {
-      const b = el('div', { class: 'burbuja' + (m.yo ? ' yo' : '') + (m.tipo === 'cifrado' ? ' cifrado' : '') });
+      if (m.tipo === 'texto' && m.texto.trim() === PUNITO) {
+        lista.append(el('div', { class: 'punito' + (m.yo ? ' yo' : '') }, el('span', {}, '\uD83D\uDC4A'), el('div', {}, (m.yo ? 'Mandaste un puñito' : m.nombreDe + ' te mandó un puñito')), el('div', { class: 'h' }, hora(m.ts))));
+        continue;
+      }
+      const b = el('div', { class: 'burbuja' + (m.yo ? ' yo' : '') + (m.tipo === 'cifrado' ? ' cifrado' : '') + (m.tipo === 'borrado' ? ' cifrado' : '') });
       if (!m.yo && !s.directo && m.de !== ultimoDe) b.append(el('div', { class: 'quien' }, m.nombreDe));
-      if (m.tipo === 'cifrado') b.append('Mensaje cifrado. Verifica este dispositivo para leerlo.');
+      if (m.responde) b.append(el('div', { class: 'cita' }, el('b', {}, m.responde.quien || 'Mensaje'), ' ', m.responde.texto));
+      if (m.tipo === 'borrado') b.append('Mensaje borrado.');
+      else if (m.tipo === 'cifrado') b.append('Mensaje cifrado. Verifica este dispositivo para leerlo.');
       else if (m.tipo === 'imagen' || m.tipo === 'video' || m.tipo === 'audio') cuerpoMedia(b, m);
-      else if (m.tipo === 'archivo') b.append('Archivo: ' + m.texto);
+      else if (m.tipo === 'archivo') cuerpoArchivo(b, m);
       else b.append(m.texto);
+      if (m.editado) b.append(el('span', { class: 'suave', style: 'font-size:.7rem' }, ' (editado)'));
+      if (m.reacciones && m.reacciones.length) {
+        b.append(el('div', { class: 'reacs' }, m.reacciones.map(r => el('button', { class: 'reac' + (r.mio ? ' mio' : ''), onclick: async (e) => { e.stopPropagation(); try { await B.reaccionar(salaAbierta, m.id, r.emoji, r.miId); } catch (er) {} refrescar(); } }, r.emoji + ' ' + r.n))));
+      }
       b.append(el('div', { class: 'h' }, hora(m.ts)));
+      if (m.tipo !== 'borrado' && m.tipo !== 'cifrado') {
+        b.addEventListener('click', (e) => {
+          if (e.target.closest('button, a, audio, video, img')) return;
+          if (abierto) { abierto.remove(); abierto = null; if (b.dataset.menu) { delete b.dataset.menu; return; } }
+          const menu = el('div', { class: 'menu-msg' },
+            el('button', { onclick: () => { respondiendo = { id: m.id, quien: m.nombreDe, texto: m.tipo === 'texto' ? m.texto : '[' + m.tipo + ']' }; todo(); } }, 'Responder'),
+            REACCIONES.map(em => el('button', { onclick: async () => { const ya = (m.reacciones || []).find(x => x.emoji === em && x.mio); try { await B.reaccionar(salaAbierta, m.id, em, ya && ya.miId); } catch (er) {} refrescar(); } }, em)),
+            m.yo ? el('button', { class: 'peligro', onclick: async () => { if (confirm('¿Borrar este mensaje para todos?')) { try { await B.borrar(salaAbierta, m.id); } catch (er) { alert('No se pudo borrar.'); } refrescar(); } } }, 'Borrar') : null);
+          b.append(menu); abierto = menu; b.dataset.menu = '1';
+        });
+      }
       lista.append(b); ultimoDe = m.de;
     }
     const caja = el('textarea', { rows: '1', placeholder: 'Escribe un mensaje', autocomplete: 'off' });
-    const enviar = async () => { const t = caja.value.trim(); if (!t) return; caja.value = ''; try { await B.enviar(salaAbierta, t); } catch (e) { alert('No se pudo enviar el mensaje.'); caja.value = t; } todo(); };
+    const aviso = el('div', { class: 'msg-error', style: 'padding:0 12px;margin:0' });
+    const enviar = async () => {
+      const t = caja.value.trim(); if (!t) return; caja.value = '';
+      const r = respondiendo; respondiendo = null;
+      try { await B.enviar(salaAbierta, t, r && r.id); } catch (e) { alert('No se pudo enviar el mensaje.'); caja.value = t; } todo();
+    };
     caja.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviar(); } });
+
+    const entrada = el('input', { type: 'file', style: 'display:none', multiple: true });
+    entrada.addEventListener('change', async () => {
+      const r = respondiendo; respondiendo = null;
+      for (const f of entrada.files) {
+        aviso.textContent = 'Enviando ' + f.name + '…';
+        try { await B.enviarArchivo(salaAbierta, f, r && r.id); aviso.textContent = ''; } catch (e) { aviso.textContent = 'No se pudo enviar ' + f.name + '.'; }
+      }
+      entrada.value = ''; todo();
+    });
+    const bVoz = el('button', { class: 'icono', title: 'Nota de voz' }, '🎤');
+    bVoz.addEventListener('click', async () => {
+      if (!grab) {
+        if (!navigator.mediaDevices || !window.MediaRecorder) { aviso.textContent = 'Este navegador no puede grabar audio.'; return; }
+        try {
+          const flujo = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const tipo = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : '';
+          const rec = new MediaRecorder(flujo, tipo ? { mimeType: tipo } : {});
+          grab = { rec, flujo, trozos: [], t0: Date.now() };
+          rec.ondataavailable = (e) => { if (e.data && e.data.size) grab && grab.trozos.push(e.data); };
+          rec.start(); bVoz.textContent = '⏹'; bVoz.classList.add('grabando'); aviso.textContent = 'Grabando… toca ⏹ para enviar, o ✖ para cancelar.';
+          cancelarVoz.style.display = '';
+        } catch (e) { aviso.textContent = 'Permite el micrófono para grabar notas de voz.'; }
+      } else {
+        const g = grab; grab = null; bVoz.textContent = '🎤'; bVoz.classList.remove('grabando'); cancelarVoz.style.display = 'none';
+        const blob = await new Promise((res) => { g.rec.onstop = () => { g.flujo.getTracks().forEach(t => t.stop()); res(new Blob(g.trozos, { type: g.rec.mimeType || 'audio/webm' })); }; g.rec.stop(); });
+        const ms = Date.now() - g.t0;
+        if (ms < 700) { aviso.textContent = 'Muy corta. Mantén la grabación un poco más.'; return; }
+        const r = respondiendo; respondiendo = null; aviso.textContent = 'Enviando nota de voz…';
+        try { await B.enviarVoz(salaAbierta, blob, ms, r && r.id); aviso.textContent = ''; } catch (e) { aviso.textContent = 'No se pudo enviar la nota de voz.'; }
+        todo();
+      }
+    });
+    const cancelarVoz = el('button', { class: 'icono', title: 'Cancelar grabación', style: 'display:none' }, '✖');
+    cancelarVoz.addEventListener('click', () => {
+      if (!grab) return; const g = grab; grab = null; g.rec.onstop = () => g.flujo.getTracks().forEach(t => t.stop()); try { g.rec.stop(); } catch (e) {}
+      bVoz.textContent = '🎤'; bVoz.classList.remove('grabando'); cancelarVoz.style.display = 'none'; aviso.textContent = '';
+    });
+    const bPunito = el('button', { class: 'icono', title: 'Mandar un puñito', onclick: async () => { try { await B.enviar(salaAbierta, PUNITO); } catch (e) { aviso.textContent = 'No se pudo mandar el puñito.'; } todo(); } }, '\uD83D\uDC4A');
+    const panel = el('div', { class: 'panel-emoji', style: panelEmoji ? '' : 'display:none' },
+      EMOJIS.map(e => el('button', { onclick: () => { caja.value += e; caja.focus(); } }, e)));
+    const bEmoji = el('button', { class: 'icono', title: 'Emojis', onclick: () => { panelEmoji = !panelEmoji; panel.style.display = panelEmoji ? '' : 'none'; } }, '😀');
+    const cita = respondiendo ? el('div', { class: 'cita-compo' }, el('div', {}, el('b', {}, 'Respondiendo a ' + (respondiendo.quien || 'mensaje')), el('div', { class: 'suave' }, String(respondiendo.texto).slice(0, 90))),
+      el('button', { class: 'icono', onclick: () => { respondiendo = null; todo(); } }, '✖')) : null;
     chat.append(
-      el('div', { class: 'chat-cab' }, el('button', { class: 'icono', onclick: () => { salaAbierta = null; todo(); } }, 'Atrás'), avatar(s.nombre), el('div', { class: 'nombre' }, s.nombre)),
-      lista, el('div', { class: 'compositor' }, caja, el('button', { class: 'boton', onclick: enviar }, 'Enviar')));
+      el('div', { class: 'chat-cab' }, el('button', { class: 'icono', onclick: () => { salaAbierta = null; respondiendo = null; todo(); } }, 'Atrás'), avatar(s.nombre), el('div', { class: 'nombre' }, s.nombre)),
+      lista, cita, aviso, panel,
+      el('div', { class: 'compositor' }, el('button', { class: 'icono', title: 'Adjuntar foto, video o archivo', onclick: () => entrada.click() }, '📎'), entrada, bEmoji, bPunito, caja, bVoz, cancelarVoz, el('button', { class: 'boton', onclick: enviar }, 'Enviar')));
     lista.scrollTop = lista.scrollHeight;
     B.marcarLeido(salaAbierta);
   }
 
   function cuerpoMedia(b, m) {
-    if (m.cifradoArchivo || !m.mxc) { b.append((m.tipo === 'imagen' ? 'Foto' : m.tipo === 'video' ? 'Video' : 'Audio') + ' cifrado: ábrelo en la app por ahora.'); return; }
+    if (!m.mxc && !m.archivo) { b.append('No se puede mostrar este archivo.'); return; }
     const marca = el('div', { class: 'suave' }, 'Cargando…'); b.append(marca);
-    B.urlMedia(m.mxc, m.tipo === 'imagen' ? 480 : 0, m.tipo === 'imagen' ? 480 : 0).then(u => {
+    const pedir = m.archivo ? B.urlMediaCifrado(m.archivo, m.mime) : B.urlMedia(m.mxc, m.tipo === 'imagen' ? 480 : 0, m.tipo === 'imagen' ? 480 : 0);
+    Promise.resolve(pedir).then(u => {
       if (!u) { marca.textContent = 'No se pudo cargar.'; return; }
       marca.replaceWith(m.tipo === 'imagen' ? el('img', { src: u, alt: m.texto }) : m.tipo === 'video' ? el('video', { src: u, controls: true, preload: 'metadata' }) : el('audio', { src: u, controls: true }));
-    }).catch(() => { marca.textContent = 'No se pudo cargar.'; });
+    }).catch(() => { marca.textContent = 'No se pudo cargar. Verifica este dispositivo si es un archivo cifrado.'; });
+  }
+  function cuerpoArchivo(b, m) {
+    b.append(el('div', {}, '📄 ' + m.texto));
+    b.append(el('button', { class: 'icono', onclick: async (e) => {
+      const btn = e.currentTarget; btn.textContent = 'Descargando…';
+      try {
+        const u = m.archivo ? await B.urlMediaCifrado(m.archivo, m.mime) : await B.urlMedia(m.mxc, 0, 0);
+        if (!u) throw new Error('x');
+        const a = el('a', { href: u, download: m.texto }); document.body.append(a); a.click(); a.remove(); btn.textContent = 'Descargar';
+      } catch (er) { btn.textContent = 'No se pudo. Reintentar'; }
+    } }, 'Descargar'));
   }
 
   async function abrirSala(id) { salaAbierta = id; await todo(); }

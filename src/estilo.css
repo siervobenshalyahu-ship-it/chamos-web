@@ -89,3 +89,22 @@ a { color: var(--cian); }
 /* secciones por venir */
 .pronto { margin: auto; width: min(420px, 92vw); text-align: center; }
 .pronto h3 { margin: 0 0 8px; }
+
+/* chat: respuestas, reacciones, menú, puñito, emojis */
+.burbuja .cita { border-left: 3px solid var(--morado); padding: 2px 8px; margin-bottom: 6px; font-size: .82rem; color: var(--suave); background: rgba(179,136,255,.08); border-radius: 6px; }
+.burbuja .reacs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.reac { background: rgba(255,255,255,.07); border: 1px solid #27327a; border-radius: 12px; padding: 2px 8px; cursor: pointer; font-size: .85rem; }
+.reac.mio { border-color: var(--cian); box-shadow: 0 0 8px rgba(41,197,255,.5); }
+.menu-msg { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid #27327a; }
+.menu-msg button { background: rgba(179,136,255,.12); border: 1px solid rgba(179,136,255,.6); border-radius: 12px; padding: 6px 10px; cursor: pointer; font-size: .9rem; }
+.menu-msg button.peligro { border-color: var(--rojo); color: var(--rojo); }
+.punito { align-self: center; text-align: center; padding: 10px 18px; border-radius: 18px; border: 1.5px solid var(--rosa); box-shadow: 0 0 16px rgba(255,45,149,.6); background: rgba(255,45,149,.08); }
+.punito span { font-size: 2.2rem; display: block; animation: pum .6s ease-in-out 2; }
+@keyframes pum { 0%,100% { transform: scale(1); } 50% { transform: scale(1.35) rotate(-12deg); } }
+.punito .h { color: var(--suave); font-size: .7rem; }
+.cita-compo { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-top: 1px solid #1c2766; background: rgba(179,136,255,.08); border-left: 3px solid var(--morado); font-size: .85rem; }
+.panel-emoji { display: flex; flex-wrap: wrap; gap: 2px; padding: 8px 10px; border-top: 1px solid #1c2766; max-height: 150px; overflow-y: auto; background: #060a26; }
+.panel-emoji button { background: none; border: 0; font-size: 1.5rem; padding: 4px 6px; cursor: pointer; }
+.compositor { align-items: flex-end; }
+.compositor .icono { flex: 0 0 auto; padding: 8px 10px; font-size: 1.15rem; }
+.icono.grabando { box-shadow: 0 0 12px var(--rojo); border-color: var(--rojo); }

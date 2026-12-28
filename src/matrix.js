@@ -95,17 +95,92 @@ export async function abrir(sesion, avisar) {
 
     async mensajes(id) {
       const r = sala(id); if (!r) return [];
-      return r.getLiveTimeline().getEvents().filter(interesante).map(ev => {
-        const c = ev.getContent() || {};
-        const base = { id: ev.getId(), de: ev.getSender(), nombreDe: nombreDe(r, ev), yo: ev.getSender() === sesion.userId, ts: ev.getTs() };
+      const todos = r.getLiveTimeline().getEvents();
+      const reac = {}, ediciones = {};
+      for (const e of todos) {
+        const c = e.getContent() || {}, rel = c['m.relates_to'];
+        if (!rel || e.isRedacted()) continue;
+        if (e.getType() === 'm.reaction' && rel.rel_type === 'm.annotation' && rel.key) {
+          const g = ((reac[rel.event_id] = reac[rel.event_id] || {})[rel.key] = (reac[rel.event_id] || {})[rel.key] || { n: 0, mio: false, miId: null });
+          g.n++; if (e.getSender() === sesion.userId) { g.mio = true; g.miId = e.getId(); }
+        } else if (rel.rel_type === 'm.replace' && c['m.new_content']) {
+          const o = r.findEventById(rel.event_id);
+          if (o && o.getSender() === e.getSender()) ediciones[rel.event_id] = c['m.new_content']; // solo edita quien lo escribió
+        }
+      }
+      const reacDe = (evId) => Object.entries(reac[evId] || {}).map(([emoji, g]) => ({ emoji, n: g.n, mio: g.mio, miId: g.miId }));
+      return todos.filter(interesante).filter((ev) => { const rel = (ev.getContent() || {})['m.relates_to']; return !(rel && rel.rel_type === 'm.replace'); }).map(ev => {
+        const c0 = ev.getContent() || {};
+        const c = ediciones[ev.getId()] ? { ...c0, ...ediciones[ev.getId()] } : c0;
+        const rel = c0['m.relates_to'] || {};
+        let responde = null;
+        const rid = rel['m.in_reply_to'] && rel['m.in_reply_to'].event_id;
+        if (rid) { const o = r.findEventById(rid); responde = o ? { id: rid, quien: nombreDe(r, o), texto: resumen(o) } : { id: rid, quien: '', texto: 'Mensaje anterior' }; }
+        const base = { id: ev.getId(), de: ev.getSender(), nombreDe: nombreDe(r, ev), yo: ev.getSender() === sesion.userId, ts: ev.getTs(), reacciones: reacDe(ev.getId()), responde, editado: !!ediciones[ev.getId()] };
+        if (ev.isRedacted()) return { ...base, tipo: 'borrado' };
         if (ev.isDecryptionFailure && ev.isDecryptionFailure()) return { ...base, tipo: 'cifrado' };
         if (ev.getType() === 'm.room.encrypted') return { ...base, tipo: 'cifrado' };
         if (c.msgtype === 'm.image' || c.msgtype === 'm.video' || c.msgtype === 'm.audio') {
-          return { ...base, tipo: c.msgtype.slice(2), texto: c.body || '', mxc: c.url || null, cifradoArchivo: !!c.file };
+          return { ...base, tipo: c.msgtype.slice(2), texto: c.body || '', mxc: c.url || null, cifradoArchivo: !!c.file, archivo: c.file || null, mime: (c.info && c.info.mimetype) || '', voz: !!c['org.matrix.msc3245.voice'] };
         }
-        if (c.msgtype === 'm.file') return { ...base, tipo: 'archivo', texto: c.body || 'Archivo' };
+        if (c.msgtype === 'm.file') return { ...base, tipo: 'archivo', texto: c.body || 'Archivo', mxc: c.url || null, archivo: c.file || null, mime: (c.info && c.info.mimetype) || '' };
         return { ...base, tipo: 'texto', texto: typeof c.body === 'string' ? c.body : '' };
       });
+    },
+
+    /** Envía texto (con o sin respuesta a otro mensaje). */
+    async enviar(id, texto, respondeA) {
+      const contenido = { msgtype: 'm.text', body: texto };
+      if (respondeA) contenido['m.relates_to'] = { 'm.in_reply_to': { event_id: respondeA } };
+      await cli.sendMessage(id, contenido);
+    },
+
+    /** Sube y envía un archivo (foto, video, audio o cualquier archivo). En salas cifradas lo cifra antes de subirlo. */
+    async enviarArchivo(id, archivo, respondeA, extra) {
+      const mime = (archivo.type || 'application/octet-stream').split(';')[0];
+      const tipo = mime.startsWith('image/') ? 'm.image' : mime.startsWith('video/') ? 'm.video' : mime.startsWith('audio/') ? 'm.audio' : 'm.file';
+      const info = { mimetype: mime, size: archivo.size };
+      if (tipo === 'm.image') { try { const b = await createImageBitmap(archivo); info.w = b.width; info.h = b.height; b.close(); } catch (e) {} }
+      const contenido = { msgtype: tipo, body: archivo.name || 'archivo', info, ...(extra || {}) };
+      if (cli.isRoomEncrypted(id)) {
+        const { cifrarArchivo } = await import('./archivos.js');
+        const c = await cifrarArchivo(await archivo.arrayBuffer());
+        const sub = await cli.uploadContent(new Blob([c.datos]), { type: 'application/octet-stream', name: archivo.name || 'archivo', includeFilename: false });
+        contenido.file = { url: sub.content_uri, key: c.clave, iv: c.iv, hashes: { sha256: c.hash }, v: 'v2', mimetype: mime };
+      } else {
+        const sub = await cli.uploadContent(archivo, { type: mime, name: archivo.name || 'archivo' });
+        contenido.url = sub.content_uri;
+      }
+      if (respondeA) contenido['m.relates_to'] = { 'm.in_reply_to': { event_id: respondeA } };
+      await cli.sendMessage(id, contenido);
+    },
+
+    /** Nota de voz grabada en el navegador. */
+    async enviarVoz(id, blob, ms, respondeA) {
+      const f = new File([blob], 'Mensaje de voz.webm', { type: (blob.type || 'audio/webm').split(';')[0] });
+      await this.enviarArchivo(id, f, respondeA, {
+        body: 'Mensaje de voz', 'org.matrix.msc3245.voice': {},
+        'org.matrix.msc1767.audio': { duration: ms, waveform: Array.from({ length: 40 }, (_, k) => 200 + ((k * 37) % 500)) }
+      });
+    },
+
+    /** Pone o quita una reacción. */
+    async reaccionar(id, eventId, emoji, miId) {
+      if (miId) { await cli.redactEvent(id, miId); return; }
+      await cli.sendEvent(id, 'm.reaction', { 'm.relates_to': { rel_type: 'm.annotation', event_id: eventId, key: emoji } });
+    },
+
+    /** Borra un mensaje (solo los tuyos). */
+    async borrar(id, eventId) { await cli.redactEvent(id, eventId); },
+
+    /** Foto, video, audio o archivo cifrado: se descarga, se descifra y se muestra como blob. */
+    async urlMediaCifrado(archivo, mime) {
+      const url = cli.mxcUrlToHttp(archivo.url, undefined, undefined, undefined, false, true, true);
+      if (!url) return null;
+      const r = await fetch(url, { headers: { Authorization: 'Bearer ' + sesion.accessToken } });
+      if (!r.ok) return null;
+      const { descifrarArchivo } = await import('./archivos.js');
+      return URL.createObjectURL(new Blob([await descifrarArchivo(await r.arrayBuffer(), archivo)], { type: mime || archivo.mimetype || 'application/octet-stream' }));
     },
 
     async masAntiguos(id) {
@@ -113,7 +188,6 @@ export async function abrir(sesion, avisar) {
       await cli.scrollback(r, 30);
       return true;
     },
-    async enviar(id, texto) { await cli.sendTextMessage(id, texto); },
     async marcarLeido(id) {
       const r = sala(id); if (!r) return;
       const evs = r.getLiveTimeline().getEvents(); const ult = evs[evs.length - 1];
