@@ -75,6 +75,22 @@ function mensajeError(e) {
 export function pantallaApp(raiz, B, salir) {
   raiz.replaceChildren();
   let pestana = 'chats', salaAbierta = null, salas = [], cuentaVerificada = true, bannerCerrado = false;
+  // Botón "atrás" del teléfono: se queda dentro de Chamos (cierra el chat o vuelve a Chats) y nunca saca de la sesión.
+  const ir = (p, sala) => { pestana = p; salaAbierta = sala; chatActual = null; respondiendo = null; history.pushState({ p, s: sala }, ''); todo(); };
+  try {
+    history.replaceState({ tope: 'base' }, '');
+    history.pushState({ p: 'chats', s: null }, '');
+  } catch (e) {}
+  window.onpopstate = (e) => {
+    const st = e.state;
+    if (st && st.p) { pestana = st.p; salaAbierta = st.s || null; chatActual = null; respondiendo = null; todo(); return; }
+    // llegó al tope: se vuelve a poner un paso para no salir de la cuenta
+    pestana = 'chats'; salaAbierta = null; chatActual = null; respondiendo = null;
+    try { history.pushState({ p: 'chats', s: null }, ''); } catch (er) {}
+    todo();
+  };
+  const salirDeVerdad = salir;
+  salir = (...a) => { window.onpopstate = null; return salirDeVerdad(...a); };
 
   const cab = el('div', { class: 'cabecera' },
     el('div', { class: 'marca' }, el('img', { class: 'logo', src: '/img/icono-chamos.png', alt: 'Chamos' }), el('h2', { class: 'neon-titulo' }, 'Chamos')),
@@ -87,14 +103,14 @@ export function pantallaApp(raiz, B, salir) {
 
   const PESTANAS = [['chats', 'Chats'], ['estados', 'Estados'], ['videos', 'Videos'], ['muro', 'Muro'], ['telefono', 'Mi teléfono']];
   function pintarBarra() {
-    barra.replaceChildren(...PESTANAS.map(([id, t]) => el('button', { class: id === pestana ? 'on' : '', onclick: () => { pestana = id; salaAbierta = null; todo(); } }, t)));
+    barra.replaceChildren(...PESTANAS.map(([id, t]) => el('button', { class: id === pestana ? 'on' : '', onclick: () => { if (id !== pestana || salaAbierta) ir(id, null); } }, t)));
   }
   function pintarBanda() {
     banda.replaceChildren();
     if (!cuentaVerificada && !bannerCerrado && !B.demo || (B.demo && !bannerCerrado)) {
       banda.append(el('div', { class: 'aviso-banda' },
         'Este dispositivo aún no está verificado: los mensajes cifrados viejos no se pueden leer.',
-        el('button', { onclick: () => { pestana = 'verificar'; salaAbierta = null; todo(); } }, 'Cómo verificar')));
+        el('button', { onclick: () => ir('verificar', null) }, 'Cómo verificar')));
     }
   }
 
@@ -218,7 +234,7 @@ export function pantallaApp(raiz, B, salir) {
     const cita = respondiendo ? el('div', { class: 'cita-compo' }, el('div', {}, el('b', {}, 'Respondiendo a ' + (respondiendo.quien || 'mensaje')), el('div', { class: 'suave' }, String(respondiendo.texto).slice(0, 90))),
       el('button', { class: 'icono', onclick: () => { respondiendo = null; todo(); } }, '✖')) : null;
     chat.append(
-      el('div', { class: 'chat-cab' }, el('button', { class: 'icono', onclick: () => { salaAbierta = null; respondiendo = null; todo(); } }, 'Atrás'), avatar(s.nombre), el('div', { class: 'nombre' }, s.nombre)),
+      el('div', { class: 'chat-cab' }, el('button', { class: 'icono', onclick: () => history.back() }, 'Atrás'), avatar(s.nombre), el('div', { class: 'nombre' }, s.nombre)),
       lista, cita, aviso, panel,
       el('div', { class: 'compositor' }, el('button', { class: 'icono', title: 'Adjuntar foto, video o archivo', onclick: () => entrada.click() }, '📎'), entrada, bEmoji, bPunito, caja, bVoz, cancelarVoz, el('button', { class: 'boton', type: 'button', onmousedown: (e) => e.preventDefault(), onclick: enviar }, 'Enviar')));
     lista.scrollTop = lista.scrollHeight;
@@ -247,7 +263,7 @@ export function pantallaApp(raiz, B, salir) {
     } }, 'Descargar'));
   }
 
-  async function abrirSala(id) { salaAbierta = id; chatActual = null; await todo(); }
+  async function abrirSala(id) { ir('chats', id); }
 
   function pintarPronto(titulo, texto) {
     centro.className = 'cuerpo';
@@ -258,7 +274,7 @@ export function pantallaApp(raiz, B, salir) {
     centro.className = 'cuerpo';
     const tarjeta = el('div', { class: 'tarjeta', style: 'text-align:left' });
     centro.replaceChildren(el('div', { class: 'pronto' }, tarjeta));
-    const volver = () => { if (verifCtl) { verifCtl.cancelar(); verifCtl = null; } pestana = 'chats'; todo(); };
+    const volver = () => { if (verifCtl) { verifCtl.cancelar(); verifCtl = null; } ir('chats', null); };
     const pie = el('p', { class: 'suave', style: 'font-size:.82rem' }, 'Si no puedes verificar: restablece tu identidad desde la aplicación o crea una cuenta nueva. La web nunca la restablece.');
     const btnVolver = () => el('button', { class: 'boton sec', onclick: volver }, 'Volver');
 
