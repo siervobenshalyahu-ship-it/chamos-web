@@ -108,3 +108,5 @@ a { color: var(--cian); }
 .compositor { align-items: flex-end; }
 .compositor .icono { flex: 0 0 auto; padding: 8px 10px; font-size: 1.15rem; }
 .icono.grabando { box-shadow: 0 0 12px var(--rojo); border-color: var(--rojo); }
+
+.cabecera .cerrar { white-space: nowrap; font-size: .85rem; padding: 8px 12px; border-color: var(--rosa); color: #ffd3e8; box-shadow: 0 0 8px rgba(255,45,149,.45); }
