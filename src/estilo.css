@@ -72,11 +72,19 @@ a { color: var(--cian); }
 .compositor button { width: auto; padding: 0 18px; }
 .vacio { margin: auto; text-align: center; color: var(--suave); padding: 30px; }
 
-/* barra inferior neón */
-.barra { display: flex; justify-content: space-around; padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); border-top: 1.5px solid var(--cian);
-  background: #05071a; box-shadow: 0 -2px 16px rgba(41,197,255,.3); }
-.barra button { background: none; border: 0; color: var(--suave); padding: 6px 10px; border-radius: 12px; cursor: pointer; font-size: .78rem; font-weight: 700; }
-.barra button.on { color: var(--cian); text-shadow: var(--brillo); background: rgba(41,197,255,.1); }
+/* barra de pestañas arriba, grande, con neón violeta */
+.barra { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 12px 12px; border-bottom: 1.5px solid var(--morado);
+  background: #05071a; box-shadow: 0 2px 18px rgba(179,136,255,.35); }
+.barra button { flex: 0 0 auto; background: rgba(179,136,255,.06); border: 1.5px solid rgba(179,136,255,.7); color: var(--suave); padding: 11px 18px; border-radius: 16px;
+  cursor: pointer; font-size: 1rem; font-weight: 800; box-shadow: 0 0 8px rgba(179,136,255,.55), inset 0 0 8px rgba(179,136,255,.18); }
+.barra button.on { color: #fff; border-color: var(--morado); background: rgba(179,136,255,.22);
+  text-shadow: 0 0 8px rgba(179,136,255,.95); box-shadow: 0 0 14px rgba(179,136,255,.95), 0 0 28px rgba(179,136,255,.5), inset 0 0 10px rgba(179,136,255,.35); }
+.marca { display: flex; align-items: center; gap: 10px; flex: 1; }
+.marca img.logo { width: 40px; height: 40px; border-radius: 10px; box-shadow: 0 0 10px rgba(41,197,255,.7); }
+.marca h2 { margin: 0; font-size: 1.35rem; }
+.sello { width: 38px; height: 38px; border-radius: 50%; box-shadow: 0 0 10px rgba(179,136,255,.7); }
+.acceso .logo-grande { display: block; margin: 0 auto 10px; width: 84px; height: 84px; border-radius: 20px; box-shadow: 0 0 18px rgba(41,197,255,.8); }
+.acceso .sello-grande { display: block; margin: 18px auto 6px; width: 110px; height: 110px; border-radius: 50%; box-shadow: 0 0 18px rgba(179,136,255,.8); }
 
 /* secciones por venir */
 .pronto { margin: auto; width: min(420px, 92vw); text-align: center; }

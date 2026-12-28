@@ -51,11 +51,13 @@ export function pantallaAcceso(raiz, onEntrar, onCuenta, avisoInicial) {
     catch (er) { error.textContent = mensajeError(er); boton.disabled = false; }
   });
   raiz.append(el('div', { class: 'acceso' },
+    el('img', { class: 'logo-grande', src: '/img/icono-chamos.png', alt: 'Chamos' }),
     el('h1', { class: 'neon-titulo' }, 'Chamos'),
     el('p', { class: 'sub suave' }, 'Tus chats, ahora también en la web.'),
     el('div', { class: 'tarjeta' }, botonCuenta, errorCuenta, otraForma,
       el('p', { class: 'suave', style: 'margin:14px 0 0;font-size:.82rem' },
         'Usa la misma cuenta que en la app Chamos. Por seguridad, la web nunca restablece tu identidad: eso solo se hace desde la app.')),
+    el('img', { class: 'sello-grande', src: '/img/sello-benshalyahu.webp', alt: 'Sello del desarrollador' }),
     el('p', { class: 'suave', style: 'text-align:center;font-size:.8rem;margin-top:16px' },
       el('a', { href: 'https://chamos.pages.dev/privacidad.html', target: '_blank', rel: 'noopener' }, 'Privacidad'), ' · Código abierto GPL-3.0')));
 }
@@ -74,12 +76,14 @@ export function pantallaApp(raiz, B, salir) {
   raiz.replaceChildren();
   let pestana = 'chats', salaAbierta = null, salas = [], cuentaVerificada = true, bannerCerrado = false;
 
-  const cab = el('div', { class: 'cabecera' }, el('h2', { class: 'neon-titulo' }, 'Chamos'),
+  const cab = el('div', { class: 'cabecera' },
+    el('div', { class: 'marca' }, el('img', { class: 'logo', src: '/img/icono-chamos.png', alt: 'Chamos' }), el('h2', { class: 'neon-titulo' }, 'Chamos')),
+    el('img', { class: 'sello', src: '/img/sello-benshalyahu.webp', alt: 'Sello del desarrollador' }),
     el('button', { class: 'icono', title: 'Cerrar sesión', onclick: () => { if (confirm('¿Cerrar sesión en este navegador?')) salir(); } }, 'Salir'));
   const banda = el('div');
   const centro = el('div', { class: 'cuerpo sin-chat' });
   const barra = el('div', { class: 'barra' });
-  raiz.append(cab, banda, centro, barra);
+  raiz.append(cab, barra, banda, centro);
 
   const PESTANAS = [['chats', 'Chats'], ['estados', 'Estados'], ['videos', 'Videos'], ['muro', 'Muro'], ['telefono', 'Mi teléfono']];
   function pintarBarra() {
