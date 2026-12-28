@@ -28,13 +28,21 @@ const hora = (ts) => {
 };
 
 /* ---------- acceso ---------- */
-export function pantallaAcceso(raiz, onEntrar) {
+export function pantallaAcceso(raiz, onEntrar, onCuenta, avisoInicial) {
   raiz.replaceChildren();
   const usuario = el('input', { class: 'campo', placeholder: 'Usuario (por ejemplo @tunombre:matrix.org)', autocomplete: 'username', autocapitalize: 'none' });
   const clave = el('input', { class: 'campo', type: 'password', placeholder: 'Contraseña', autocomplete: 'current-password' });
   const error = el('p', { class: 'msg-error' });
   const boton = el('button', { class: 'boton', type: 'submit' }, 'Entrar');
   const form = el('form', {}, usuario, clave, error, boton);
+  const errorCuenta = el('p', { class: 'msg-error' }, avisoInicial || '');
+  const botonCuenta = el('button', { class: 'boton', type: 'button' }, 'Continuar con matrix.org');
+  botonCuenta.addEventListener('click', async () => {
+    botonCuenta.disabled = true; errorCuenta.textContent = '';
+    try { await onCuenta(); }
+    catch (er) { errorCuenta.textContent = 'No se pudo abrir matrix.org. Revisa tu conexión e inténtalo otra vez.'; botonCuenta.disabled = false; }
+  });
+  const otraForma = el('details', { style: 'margin-top:14px' }, el('summary', { class: 'suave', style: 'font-size:.82rem' }, 'Entrar con usuario y contraseña'), form);
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!usuario.value.trim() || !clave.value) { error.textContent = 'Escribe tu usuario y tu contraseña.'; return; }
@@ -45,7 +53,7 @@ export function pantallaAcceso(raiz, onEntrar) {
   raiz.append(el('div', { class: 'acceso' },
     el('h1', { class: 'neon-titulo' }, 'Chamos'),
     el('p', { class: 'sub suave' }, 'Tus chats, ahora también en la web.'),
-    el('div', { class: 'tarjeta' }, form,
+    el('div', { class: 'tarjeta' }, botonCuenta, errorCuenta, otraForma,
       el('p', { class: 'suave', style: 'margin:14px 0 0;font-size:.82rem' },
         'Usa la misma cuenta que en la app Chamos. Por seguridad, la web nunca restablece tu identidad: eso solo se hace desde la app.')),
     el('p', { class: 'suave', style: 'text-align:center;font-size:.8rem;margin-top:16px' },

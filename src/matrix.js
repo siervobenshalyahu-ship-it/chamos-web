@@ -24,9 +24,18 @@ export async function entrar(usuario, clave) {
 export async function abrir(sesion, avisar) {
   const m = await cargar();
   const store = new m.IndexedDBStore({ indexedDB: window.indexedDB, localStorage: window.localStorage, dbName: 'chamos-web-sync' });
+  const oidc = sesion.refreshToken ? await import('./oidc.js') : null;
+  if (oidc && sesion.expiraEn && Date.now() > sesion.expiraEn - 60000) await oidc.renovar(sesion);
   const cli = m.createClient({
     baseUrl: sesion.baseUrl, accessToken: sesion.accessToken, userId: sesion.userId, deviceId: sesion.deviceId,
-    store, timelineSupport: true
+    store, timelineSupport: true,
+    ...(oidc ? {
+      refreshToken: sesion.refreshToken,
+      tokenRefreshFunction: async () => {
+        const n = await oidc.renovar(sesion);
+        return { accessToken: n.accessToken, refreshToken: n.refreshToken, expiry: new Date(n.expiraEn) };
+      }
+    } : {})
   });
   await store.startup();
   try { await cli.initRustCrypto(); } catch (e) { console.warn('cifrado no disponible', e); }

@@ -20,12 +20,18 @@ async function arrancar() {
     backend = crearDemo();
     return pantallaApp(raiz, backend, () => location.assign(location.pathname));
   }
+  let aviso = '';
+  try {
+    const { completar } = await import('./oidc.js');
+    const vuelta = await completar();
+    if (vuelta) return mostrarApp(vuelta);
+  } catch (e) { aviso = (e && e.message) || 'No se pudo completar el inicio de sesión.'; }
   const s = leerSesion();
   if (s) return mostrarApp(s);
   pantallaAcceso(raiz, async (usuario, clave) => {
     const { entrar } = await import('./matrix.js');
     const nueva = await entrar(usuario, clave);
     await mostrarApp(nueva);
-  });
+  }, async () => { const { empezar } = await import('./oidc.js'); await empezar(); }, aviso);
 }
 arrancar();
