@@ -28,6 +28,8 @@ export function crearDemo() {
     async enviar(id, texto) { (msgs[id] = msgs[id] || []).push({ id: String(Date.now()), de: '@yo:matrix.org', nombreDe: 'Yo', yo: true, ts: Date.now(), tipo: 'texto', texto }); if (oyente) oyente(); },
     async marcarLeido() {},
     async verificado() { return false; },
+    async verificarConOtroDispositivo(cb) { setTimeout(() => cb({ fase: 'listo', qr: null }), 300); return { usarEmojis() { cb({ fase: 'emoji', emojis: [['🐶', 'Perro'], ['🔥', 'Fuego'], ['🌳', 'Árbol'], ['🎸', 'Guitarra'], ['🚀', 'Cohete'], ['🍎', 'Manzana'], ['⭐', 'Estrella']] }); }, confirmar() { cb({ fase: 'hecho' }); }, noCoinciden() { cb({ fase: 'cancelado' }); }, cancelar() {} }; },
+    async usarClaveRecuperacion() { return { ok: false, mensaje: 'Modo demostración: no hay cuenta real.' }; },
     async urlMedia() { return null; },
     async cerrar() {}
   };

@@ -150,15 +150,94 @@ export function pantallaApp(raiz, B, salir) {
     centro.className = 'cuerpo';
     centro.replaceChildren(el('div', { class: 'pronto' }, el('div', { class: 'tarjeta' }, el('h3', { class: 'neon-titulo' }, titulo), el('p', { class: 'suave' }, texto))));
   }
+  let verifCtl = null;
   function pintarVerificar() {
     centro.className = 'cuerpo';
-    centro.replaceChildren(el('div', { class: 'pronto' }, el('div', { class: 'tarjeta', style: 'text-align:left' },
-      el('h3', { class: 'neon-titulo' }, 'Verificar este dispositivo'),
-      el('p', {}, 'Para leer tus mensajes cifrados viejos hay dos formas, y estamos terminando de prepararlas:'),
-      el('p', {}, '1. Código QR: escanéalo con la app Chamos de tu teléfono.'),
-      el('p', {}, '2. Clave de recuperación: escribe la contraseña de recuperación de tus mensajes.'),
-      el('p', { class: 'suave' }, 'Si no puedes verificar: restablece tu identidad desde la aplicación o crea una cuenta nueva.'),
-      el('button', { class: 'boton sec', onclick: () => { pestana = 'chats'; todo(); } }, 'Volver'))));
+    const tarjeta = el('div', { class: 'tarjeta', style: 'text-align:left' });
+    centro.replaceChildren(el('div', { class: 'pronto' }, tarjeta));
+    const volver = () => { if (verifCtl) { verifCtl.cancelar(); verifCtl = null; } pestana = 'chats'; todo(); };
+    const pie = el('p', { class: 'suave', style: 'font-size:.82rem' }, 'Si no puedes verificar: restablece tu identidad desde la aplicación o crea una cuenta nueva. La web nunca la restablece.');
+    const btnVolver = () => el('button', { class: 'boton sec', onclick: volver }, 'Volver');
+
+    function inicio() {
+      tarjeta.replaceChildren(
+        el('h3', { class: 'neon-titulo' }, 'Verificar este dispositivo'),
+        el('p', {}, 'Para leer tus mensajes cifrados viejos, elige una forma:'),
+        el('button', { class: 'boton', onclick: conOtroDispositivo }, 'Con otro dispositivo (QR o emojis)'),
+        el('button', { class: 'boton sec', style: 'margin-top:10px', onclick: conClave }, 'Con mi clave de recuperación'),
+        pie, btnVolver());
+    }
+
+    function conClave() {
+      const campo = el('input', { class: 'campo', type: 'password', placeholder: 'Clave, contraseña o PIN de recuperación', autocomplete: 'off', autocapitalize: 'none' });
+      const msg = el('p', { class: 'msg-error' });
+      const ok = el('button', { class: 'boton', type: 'submit' }, 'Verificar');
+      const form = el('form', {}, campo, msg, ok);
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!campo.value.trim()) { msg.textContent = 'Escribe tu clave de recuperación.'; return; }
+        ok.disabled = true; msg.textContent = 'Verificando…';
+        try {
+          const r = await B.usarClaveRecuperacion(campo.value);
+          campo.value = '';
+          if (r.ok) { cuentaVerificada = true; await terminado(); } else { msg.textContent = r.mensaje; ok.disabled = false; }
+        } catch (er) { msg.textContent = 'No se pudo verificar. Inténtalo otra vez.'; ok.disabled = false; }
+      });
+      tarjeta.replaceChildren(el('h3', { class: 'neon-titulo' }, 'Clave de recuperación'),
+        el('p', {}, 'Escribe la clave larga con espacios, o la contraseña o PIN de recuperación que elegiste en la app.'),
+        form, pie, el('button', { class: 'boton sec', style: 'margin-top:10px', onclick: inicio }, 'Atrás'));
+    }
+
+    async function terminado() {
+      tarjeta.replaceChildren(el('h3', { class: 'neon-titulo' }, 'Dispositivo verificado'),
+        el('p', {}, 'Listo. Ya puedes leer tus mensajes cifrados.'), btnVolver());
+      cuentaVerificada = true; pintarBanda();
+    }
+
+    async function conOtroDispositivo() {
+      tarjeta.replaceChildren(el('h3', { class: 'neon-titulo' }, 'Con otro dispositivo'), el('p', { class: 'suave' }, 'Enviando la solicitud…'));
+      const pintar = async (e) => {
+        if (e.fase === 'hecho') return terminado();
+        if (e.fase === 'cancelado') {
+          verifCtl = null;
+          tarjeta.replaceChildren(el('h3', { class: 'neon-titulo' }, 'Verificación cancelada'), el('p', {}, 'No se completó. Puedes intentarlo otra vez.'),
+            el('button', { class: 'boton', onclick: conOtroDispositivo }, 'Intentar de nuevo'), btnVolver());
+          return;
+        }
+        if (e.fase === 'emoji') {
+          const fila = el('div', { style: 'display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:14px 0' },
+            e.emojis.map(([em, nombre]) => el('div', { style: 'text-align:center;min-width:60px' }, el('div', { style: 'font-size:2rem' }, em), el('div', { class: 'suave', style: 'font-size:.72rem' }, nombre))));
+          tarjeta.replaceChildren(el('h3', { class: 'neon-titulo' }, 'Compara los emojis'),
+            el('p', {}, 'Deben ser los mismos, en el mismo orden, que los de tu otro dispositivo.'), fila,
+            el('button', { class: 'boton', onclick: () => verifCtl && verifCtl.confirmar() }, 'Son iguales'),
+            el('button', { class: 'boton sec', style: 'margin-top:10px', onclick: () => verifCtl && verifCtl.noCoinciden() }, 'No coinciden'));
+          return;
+        }
+        if (e.fase === 'confirmar-qr') {
+          tarjeta.replaceChildren(el('h3', { class: 'neon-titulo' }, 'Código escaneado'),
+            el('p', {}, 'Tu otro dispositivo escaneó el código. Confirma para terminar.'),
+            el('button', { class: 'boton', onclick: () => verifCtl && verifCtl.confirmar() }, 'Confirmar'),
+            el('button', { class: 'boton sec', style: 'margin-top:10px', onclick: volver }, 'Cancelar'));
+          return;
+        }
+        if (e.fase === 'listo') {
+          const lienzo = el('canvas', { style: 'display:block;margin:12px auto;background:#fff;border-radius:12px' });
+          tarjeta.replaceChildren(el('h3', { class: 'neon-titulo' }, 'Escanea el código'),
+            el('p', {}, 'En tu teléfono abre Chamos, acepta la solicitud de verificación y escanea este código.'),
+            e.qr ? lienzo : el('p', { class: 'suave' }, 'No se pudo generar el código. Usa los emojis.'),
+            el('button', { class: 'boton sec', onclick: () => verifCtl && verifCtl.usarEmojis() }, 'Comparar emojis en su lugar'),
+            el('button', { class: 'boton sec', style: 'margin-top:10px', onclick: volver }, 'Cancelar'));
+          if (e.qr) { try { const Q = (await import('qrcode')).default; await Q.toCanvas(lienzo, [{ data: e.qr, mode: 'byte' }], { margin: 2, width: 240 }); } catch (er) { lienzo.replaceWith(el('p', { class: 'suave' }, 'No se pudo dibujar el código. Usa los emojis.')); } }
+          return;
+        }
+        tarjeta.replaceChildren(el('h3', { class: 'neon-titulo' }, 'Con otro dispositivo'),
+          el('p', {}, 'Abre Chamos en tu teléfono y acepta la solicitud de verificación. Puede tardar unos segundos.'),
+          el('button', { class: 'boton sec', onclick: volver }, 'Cancelar'));
+      };
+      try { verifCtl = await B.verificarConOtroDispositivo(pintar); }
+      catch (er) { tarjeta.replaceChildren(el('h3', { class: 'neon-titulo' }, 'No se pudo empezar'), el('p', {}, 'Revisa tu conexión e inténtalo otra vez.'), el('button', { class: 'boton sec', onclick: inicio }, 'Atrás')); }
+    }
+    inicio();
   }
 
   async function todo() {

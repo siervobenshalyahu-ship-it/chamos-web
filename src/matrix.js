@@ -24,11 +24,15 @@ export async function entrar(usuario, clave) {
 export async function abrir(sesion, avisar) {
   const m = await cargar();
   const store = new m.IndexedDBStore({ indexedDB: window.indexedDB, localStorage: window.localStorage, dbName: 'chamos-web-sync' });
+  let claveTemporal = null; // solo vive mientras se usa la clave de recuperación
   const oidc = sesion.refreshToken ? await import('./oidc.js') : null;
   if (oidc && sesion.expiraEn && Date.now() > sesion.expiraEn - 60000) await oidc.renovar(sesion);
   const cli = m.createClient({
     baseUrl: sesion.baseUrl, accessToken: sesion.accessToken, userId: sesion.userId, deviceId: sesion.deviceId,
     store, timelineSupport: true,
+    cryptoCallbacks: {
+      getSecretStorageKey: async ({ keys }) => (claveTemporal ? [Object.keys(keys)[0], claveTemporal] : null)
+    },
     ...(oidc ? {
       refreshToken: sesion.refreshToken,
       tokenRefreshFunction: async () => {
@@ -123,6 +127,69 @@ export async function abrir(sesion, avisar) {
         const e = await cr.getDeviceVerificationStatus(sesion.userId, sesion.deviceId);
         return !!(e && e.crossSigningVerified);
       } catch (e) { return false; }
+    },
+
+    /**
+     * Verifica este navegador con otro dispositivo tuyo (QR o emojis). Llama a cb con el estado:
+     * {fase:'esperando'|'listo'|'emoji'|'confirmar-qr'|'hecho'|'cancelado', qr, emojis}.
+     * Devuelve {usarEmojis, confirmar, noCoinciden, cancelar}.
+     */
+    async verificarConOtroDispositivo(cb) {
+      const cr = cli.getCrypto(); if (!cr) throw new Error('sin cifrado');
+      const req = await cr.requestOwnUserVerification();
+      let ver = null, sas = null, recip = null;
+      const enganchar = (v) => {
+        if (ver === v) return; ver = v;
+        v.on('show_sas', (e) => { sas = e; emitir(); });
+        v.on('show_reciprocate_qr', (e) => { recip = e; emitir(); });
+        v.verify().then(emitir).catch(emitir);
+      };
+      const emitir = async () => {
+        const f = req.phase;
+        if (f === 6) return cb({ fase: 'hecho' });
+        if (f === 5) return cb({ fase: 'cancelado' });
+        if (req.verifier) enganchar(req.verifier);
+        if (sas) return cb({ fase: 'emoji', emojis: (sas.sas && sas.sas.emoji) || [] });
+        if (recip) return cb({ fase: 'confirmar-qr' });
+        if (f === 3) { let qr = null; try { qr = await req.generateQRCode(); } catch (e) {} return cb({ fase: 'listo', qr }); }
+        cb({ fase: 'esperando' });
+      };
+      req.on('change', emitir);
+      emitir();
+      return {
+        async usarEmojis() { enganchar(await req.startVerification('m.sas.v1')); },
+        confirmar() { if (sas) sas.confirm(); else if (recip) recip.confirm(); },
+        noCoinciden() { if (sas) sas.mismatch(); },
+        cancelar() { try { req.cancel(); } catch (e) {} }
+      };
+    },
+
+    /**
+     * Verifica con la clave de recuperación (o la contraseña/PIN de recuperación) de la cuenta.
+     * NUNCA crea ni restablece la identidad: si la cuenta no tiene las claves guardadas, no hace nada.
+     */
+    async usarClaveRecuperacion(texto) {
+      const cr = cli.getCrypto(); if (!cr) return { ok: false, mensaje: 'El cifrado no está disponible en este navegador.' };
+      const { decodificarClave, derivarDeContrasena } = await import('./claves.js');
+      const guardadas = await cli.secretStorage.isStored('m.cross_signing.master');
+      if (!guardadas) return { ok: false, mensaje: 'Tu cuenta no tiene la clave de recuperación activada. Verifica con otro dispositivo, o restablece tu identidad desde la app o crea una cuenta nueva.' };
+      let bytes = decodificarClave(texto);
+      if (!bytes) {
+        const id = Object.keys(guardadas)[0];
+        const info = guardadas[id] && guardadas[id].passphrase;
+        try { bytes = await derivarDeContrasena(texto, info); } catch (e) { bytes = null; }
+      }
+      if (!bytes) return { ok: false, mensaje: 'No se reconoce esa clave. Escríbela tal cual la guardaste (la clave larga con espacios, o tu contraseña o PIN de recuperación).' };
+      claveTemporal = bytes;
+      try {
+        await cr.bootstrapCrossSigning({ setupNewCrossSigning: false });
+        try { await cr.loadSessionBackupPrivateKeyFromSecretStorage(); await cr.checkKeyBackupAndEnable(); } catch (e) { console.warn('copia de claves', e); }
+      } catch (e) {
+        claveTemporal = null;
+        return { ok: false, mensaje: 'La clave no coincide o no se pudo verificar. Revísala e inténtalo otra vez.' };
+      }
+      claveTemporal = null;
+      return { ok: await this.verificado(), mensaje: 'No se pudo confirmar la verificación. Intenta otra vez.' };
     },
 
     /** Foto, video o audio sin cifrar: se pide con la sesión y se muestra como blob. */

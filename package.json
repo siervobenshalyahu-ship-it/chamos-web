@@ -10,7 +10,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "matrix-js-sdk": "45.4.0"
+    "matrix-js-sdk": "45.4.0",
+    "qrcode": "^1.5.4"
   },
   "devDependencies": {
     "vite": "^6.0.0"
