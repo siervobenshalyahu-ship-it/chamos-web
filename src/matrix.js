@@ -120,10 +120,19 @@ export async function abrir(sesion, avisar) {
         if (ev.isRedacted()) return { ...base, tipo: 'borrado' };
         if (ev.isDecryptionFailure && ev.isDecryptionFailure()) return { ...base, tipo: 'cifrado' };
         if (ev.getType() === 'm.room.encrypted') return { ...base, tipo: 'cifrado' };
-        if (c.msgtype === 'm.image' || c.msgtype === 'm.video' || c.msgtype === 'm.audio') {
-          return { ...base, tipo: c.msgtype.slice(2), texto: c.body || '', mxc: c.url || null, cifradoArchivo: !!c.file, archivo: c.file || null, mime: (c.info && c.info.mimetype) || '', voz: !!c['org.matrix.msc3245.voice'] };
+        // Si trae archivo/url, el tipo se deduce también del mime o la extensión (algunas apps mandan fotos como archivo o texto).
+        const mimeInfo = ((c.info && c.info.mimetype) || (c.file && c.file.mimetype) || '').toLowerCase();
+        const nom = String(c.filename || c.body || '').toLowerCase();
+        let tipoMsg = c.msgtype;
+        if ((c.url || c.file) && tipoMsg !== 'm.image' && tipoMsg !== 'm.video' && tipoMsg !== 'm.audio') {
+          if (mimeInfo.startsWith('image/') || /\.(jpe?g|png|gif|webp|bmp|heic|avif)$/.test(nom)) tipoMsg = 'm.image';
+          else if (mimeInfo.startsWith('video/') || /\.(mp4|webm|mov|mkv|3gp)$/.test(nom)) tipoMsg = 'm.video';
+          else if (mimeInfo.startsWith('audio/') || /\.(mp3|ogg|opus|m4a|wav|aac)$/.test(nom)) tipoMsg = 'm.audio';
         }
-        if (c.msgtype === 'm.file') return { ...base, tipo: 'archivo', texto: c.body || 'Archivo', mxc: c.url || null, archivo: c.file || null, mime: (c.info && c.info.mimetype) || '' };
+        if (tipoMsg === 'm.image' || tipoMsg === 'm.video' || tipoMsg === 'm.audio') {
+          return { ...base, tipo: tipoMsg.slice(2), texto: c.body || '', mxc: c.url || null, cifradoArchivo: !!c.file, archivo: c.file || null, mime: (c.info && c.info.mimetype) || '', voz: !!c['org.matrix.msc3245.voice'] };
+        }
+        if (c.msgtype === 'm.file' || ((c.url || c.file) && c.msgtype !== 'm.text')) return { ...base, tipo: 'archivo', texto: c.body || 'Archivo', mxc: c.url || null, archivo: c.file || null, mime: (c.info && c.info.mimetype) || '' };
         return { ...base, tipo: 'texto', texto: typeof c.body === 'string' ? c.body : '' };
       });
     },

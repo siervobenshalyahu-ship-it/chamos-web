@@ -212,7 +212,7 @@ export function pantallaApp(raiz, B, salir) {
       if (!grab) {
         if (!navigator.mediaDevices || !window.MediaRecorder) { aviso.textContent = 'Este navegador no puede grabar audio.'; return; }
         try {
-          const flujo = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const flujo = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
           const tipo = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : '';
           const rec = new MediaRecorder(flujo, tipo ? { mimeType: tipo } : {});
           grab = { rec, flujo, trozos: [], t0: Date.now() };
@@ -253,10 +253,13 @@ export function pantallaApp(raiz, B, salir) {
   function cuerpoMedia(b, m) {
     if (!m.mxc && !m.archivo) { b.append('No se puede mostrar este archivo.'); return; }
     const marca = el('div', { class: 'suave' }, 'Cargando…'); b.append(marca);
-    const pedir = m.archivo ? B.urlMediaCifrado(m.archivo, m.mime) : B.urlMedia(m.mxc, m.tipo === 'imagen' ? 480 : 0, m.tipo === 'imagen' ? 480 : 0);
+    const ext = (String(m.texto).toLowerCase().match(/\.([a-z0-9]+)$/) || [])[1];
+    const porExt = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp', heic: 'image/heic', avif: 'image/avif', mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', '3gp': 'video/3gpp', mp3: 'audio/mpeg', ogg: 'audio/ogg', opus: 'audio/ogg', m4a: 'audio/mp4', wav: 'audio/wav', aac: 'audio/aac' };
+    const mimeOk = (m.mime && m.mime !== 'application/octet-stream') ? m.mime : (porExt[ext] || (m.tipo === 'imagen' ? 'image/jpeg' : m.tipo === 'video' ? 'video/mp4' : 'audio/mpeg'));
+    const pedir = m.archivo ? B.urlMediaCifrado(m.archivo, mimeOk) : B.urlMedia(m.mxc, m.tipo === 'imagen' ? 480 : 0, m.tipo === 'imagen' ? 480 : 0);
     Promise.resolve(pedir).then(u => {
       if (!u) { marca.textContent = 'No se pudo cargar.'; return; }
-      marca.replaceWith(m.tipo === 'imagen' ? el('img', { src: u, alt: m.texto }) : m.tipo === 'video' ? el('video', { src: u, controls: true, preload: 'metadata' }) : el('audio', { src: u, controls: true }));
+      marca.replaceWith(m.tipo === 'imagen' ? el('img', { src: u, alt: m.texto, onerror: (ev) => { const im = ev.currentTarget; if (im.dataset.reintento || m.archivo) return; im.dataset.reintento = '1'; Promise.resolve(B.urlMedia(m.mxc, 0, 0)).then(x => { if (x) im.src = x; }); } }) : m.tipo === 'video' ? el('video', { src: u, controls: true, preload: 'metadata' }) : el('audio', { src: u, controls: true }));
     }).catch(() => { marca.textContent = 'No se pudo cargar. Verifica este dispositivo si es un archivo cifrado.'; });
   }
   function cuerpoArchivo(b, m) {
