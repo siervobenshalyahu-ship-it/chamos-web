@@ -12,7 +12,7 @@ export function el(tag, props = {}, ...hijos) {
   return e;
 }
 
-const COLORES = ['#29c5ff', '#ff2d95', '#b6ff00', '#ff9100', '#b388ff', '#ffea00', '#00ff9c', '#3d7bff'];
+const COLORES = ['#29c5ff', '#b388ff', '#3d7bff', '#8c6bff', '#5ad1ff', '#a06bff'];
 function color(t) { let h = 0; for (const c of t) h = (h * 31 + c.charCodeAt(0)) >>> 0; return COLORES[h % COLORES.length]; }
 const cacheFotos = {};
 let urlFoto = null;

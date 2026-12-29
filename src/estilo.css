@@ -1,7 +1,7 @@
 /* Chamos Web - estilo neón. GPL-3.0-or-later */
 :root {
   --fondo: #070A1F; --panel: #0d1236; --panel2: #121a4a; --texto: #ffffff; --suave: #9fb3ff;
-  --cian: #29c5ff; --rosa: #ff2d95; --lima: #b6ff00; --morado: #b388ff; --rojo: #ff4d4d;
+  --cian: #29c5ff; --rosa: #b388ff; --lima: #29c5ff; --morado: #b388ff; --rojo: #ff4d4d;
   --brillo: 0 0 6px rgba(41,197,255,.9), 0 0 18px rgba(41,197,255,.45);
 }
 * { box-sizing: border-box; }
@@ -98,7 +98,7 @@ a { color: var(--cian); }
 .menu-msg { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid #27327a; }
 .menu-msg button { background: rgba(179,136,255,.12); border: 1px solid rgba(179,136,255,.6); border-radius: 12px; padding: 6px 10px; cursor: pointer; font-size: .9rem; }
 .menu-msg button.peligro { border-color: var(--rojo); color: var(--rojo); }
-.punito { align-self: center; text-align: center; padding: 10px 18px; border-radius: 18px; border: 1.5px solid var(--rosa); box-shadow: 0 0 16px rgba(255,45,149,.6); background: rgba(255,45,149,.08); }
+.punito { align-self: center; text-align: center; padding: 10px 18px; border-radius: 18px; border: 1.5px solid var(--rosa); box-shadow: 0 0 16px rgba(179,136,255,.6); background: rgba(179,136,255,.08); }
 .punito span { font-size: 2.2rem; display: block; animation: pum .6s ease-in-out 2; }
 @keyframes pum { 0%,100% { transform: scale(1); } 50% { transform: scale(1.35) rotate(-12deg); } }
 .punito .h { color: var(--suave); font-size: .7rem; }
@@ -109,7 +109,7 @@ a { color: var(--cian); }
 .compositor .icono { flex: 0 0 auto; padding: 8px 10px; font-size: 1.15rem; }
 .icono.grabando { box-shadow: 0 0 12px var(--rojo); border-color: var(--rojo); }
 
-.cabecera .cerrar { white-space: nowrap; font-size: .85rem; padding: 8px 12px; border-color: var(--rosa); color: #ffd3e8; box-shadow: 0 0 8px rgba(255,45,149,.45); }
+.cabecera .cerrar { white-space: nowrap; font-size: .85rem; padding: 8px 12px; border-color: var(--rosa); color: #e6d9ff; box-shadow: 0 0 8px rgba(179,136,255,.45); }
 
 /* Cabecera compacta, pestañas en una sola línea, compositor en dos filas */
 .cabecera { flex-wrap: wrap; gap: 8px; padding: 8px 10px; }
