@@ -242,7 +242,7 @@ export function pantallaApp(raiz, B, salir) {
     const cita = respondiendo ? el('div', { class: 'cita-compo' }, el('div', {}, el('b', {}, 'Respondiendo a ' + (respondiendo.quien || 'mensaje')), el('div', { class: 'suave' }, String(respondiendo.texto).slice(0, 90))),
       el('button', { class: 'icono', onclick: () => { respondiendo = null; todo(); } }, '✖')) : null;
     chat.append(
-      el('div', { class: 'chat-cab' }, el('button', { class: 'icono', onclick: () => history.back() }, 'Atrás'), avatar(s.nombre, s.foto), el('div', { class: 'nombre' }, s.nombre)),
+      el('div', { class: 'chat-cab' }, avatar(s.nombre, s.foto), el('div', { class: 'nombre' }, s.nombre)),
       lista, ...[cita, aviso, panel].filter(Boolean),
       el('div', { class: 'compositor' }, el('button', { class: 'icono', title: 'Adjuntar foto, video o archivo', onclick: () => entrada.click() }, '📎'), entrada, bEmoji, bPunito, caja, bVoz, cancelarVoz, el('button', { class: 'boton', type: 'button', onmousedown: (e) => e.preventDefault(), onclick: enviar }, 'Enviar')));
     lista.scrollTop = lista.scrollHeight;

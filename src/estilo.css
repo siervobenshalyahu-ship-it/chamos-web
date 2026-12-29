@@ -143,3 +143,8 @@ a { color: var(--cian); }
 .compositor textarea { order: 2; flex: 1 1 100%; width: 100%; }
 .compositor .boton { order: 1; }
 .compositor .icono { order: 0; padding: 8px 12px; }
+
+/* Ajuste a la pantalla real del teléfono y sin hueco bajo la barra de escribir */
+html, body, #app { height: 100vh; height: 100dvh; }
+.compositor { padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
+.chat-cab { padding: 8px 12px; }
