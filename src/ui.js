@@ -250,9 +250,10 @@ export function pantallaApp(raiz, B, salir) {
     B.marcarLeido(salaAbierta);
   }
 
-  function cuerpoMedia(b, m) {
+  function cargarMedia(b, m, marca) { cuerpoMedia(b, m, marca); }
+  function cuerpoMedia(b, m, marca0) {
     if (!m.mxc && !m.archivo) { b.append('No se puede mostrar este archivo.'); return; }
-    const marca = el('div', { class: 'suave' }, 'Cargando…'); b.append(marca);
+    const marca = marca0 || el('div', { class: 'suave' }, 'Cargando…'); if (!marca0) b.append(marca);
     const ext = (String(m.texto).toLowerCase().match(/\.([a-z0-9]+)$/) || [])[1];
     const porExt = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp', heic: 'image/heic', avif: 'image/avif', mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', '3gp': 'video/3gpp', mp3: 'audio/mpeg', ogg: 'audio/ogg', opus: 'audio/ogg', m4a: 'audio/mp4', wav: 'audio/wav', aac: 'audio/aac' };
     const mimeOk = (m.mime && m.mime !== 'application/octet-stream') ? m.mime : (porExt[ext] || (m.tipo === 'imagen' ? 'image/jpeg' : m.tipo === 'video' ? 'video/mp4' : 'audio/mpeg'));
@@ -260,7 +261,7 @@ export function pantallaApp(raiz, B, salir) {
     Promise.resolve(pedir).then(u => {
       if (!u) { marca.textContent = 'No se pudo cargar.'; return; }
       marca.replaceWith(m.tipo === 'imagen' ? el('img', { src: u, alt: m.texto, onerror: (ev) => { const im = ev.currentTarget; if (im.dataset.reintento || m.archivo) return; im.dataset.reintento = '1'; Promise.resolve(B.urlMedia(m.mxc, 0, 0)).then(x => { if (x) im.src = x; }); } }) : m.tipo === 'video' ? el('video', { src: u, controls: true, preload: 'metadata' }) : el('audio', { src: u, controls: true }));
-    }).catch(() => { marca.textContent = 'No se pudo cargar. Verifica este dispositivo si es un archivo cifrado.'; });
+    }).catch((er) => { marca.textContent = 'No se pudo cargar (' + ((er && er.message) || 'error') + '). Toca para reintentar.'; marca.style.cursor = 'pointer'; marca.onclick = () => { marca.onclick = null; marca.textContent = 'Cargando…'; cargarMedia(b, m, marca); }; });
   }
   function cuerpoArchivo(b, m) {
     b.append(el('div', {}, '📄 ' + m.texto));

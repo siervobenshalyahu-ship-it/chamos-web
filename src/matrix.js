@@ -21,6 +21,24 @@ export async function entrar(usuario, clave) {
 }
 
 /** Abre el cliente con una sesión guardada y devuelve un objeto sencillo para la pantalla. */
+
+async function bajar(cli, sesion, mxc, ancho, alto) {
+  const probar = [];
+  try { probar.push(ancho ? cli.mxcUrlToHttp(mxc, ancho, alto, 'scale', false, true, true) : cli.mxcUrlToHttp(mxc, undefined, undefined, undefined, false, true, true)); } catch (e) {}
+  try { probar.push(cli.mxcUrlToHttp(mxc, undefined, undefined, undefined, false, true, false)); } catch (e) {}
+  let ultimo = 0;
+  for (const u of probar) {
+    if (!u) continue;
+    for (const conToken of [true, false]) {
+      try {
+        const r = await fetch(u, conToken ? { headers: { Authorization: 'Bearer ' + sesion.accessToken } } : {});
+        if (r.ok) return r;
+        ultimo = r.status;
+      } catch (e) { ultimo = -1; }
+    }
+  }
+  const er = new Error('descarga ' + ultimo); er.codigo = ultimo; throw er;
+}
 export async function abrir(sesion, avisar) {
   const m = await cargar();
   const store = new m.IndexedDBStore({ indexedDB: window.indexedDB, localStorage: window.localStorage, dbName: 'chamos-web-sync' });
@@ -184,10 +202,7 @@ export async function abrir(sesion, avisar) {
 
     /** Foto, video, audio o archivo cifrado: se descarga, se descifra y se muestra como blob. */
     async urlMediaCifrado(archivo, mime) {
-      const url = cli.mxcUrlToHttp(archivo.url, undefined, undefined, undefined, false, true, true);
-      if (!url) return null;
-      const r = await fetch(url, { headers: { Authorization: 'Bearer ' + sesion.accessToken } });
-      if (!r.ok) return null;
+      const r = await bajar(cli, sesion, archivo.url);
       const { descifrarArchivo } = await import('./archivos.js');
       return URL.createObjectURL(new Blob([await descifrarArchivo(await r.arrayBuffer(), archivo)], { type: mime || archivo.mimetype || 'application/octet-stream' }));
     },
@@ -278,10 +293,7 @@ export async function abrir(sesion, avisar) {
     /** Foto, video o audio sin cifrar: se pide con la sesión y se muestra como blob. */
     async urlMedia(mxc, ancho, alto) {
       if (!mxc) return null;
-      const url = ancho ? cli.mxcUrlToHttp(mxc, ancho, alto, 'scale', false, true, true) : cli.mxcUrlToHttp(mxc, undefined, undefined, undefined, false, true, true);
-      if (!url) return null;
-      const r = await fetch(url, { headers: { Authorization: 'Bearer ' + sesion.accessToken } });
-      if (!r.ok) return null;
+      const r = await bajar(cli, sesion, mxc, ancho, alto);
       return URL.createObjectURL(await r.blob());
     },
 
