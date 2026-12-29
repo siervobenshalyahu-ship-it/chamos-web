@@ -155,7 +155,7 @@ export function pantallaApp(raiz, B, salir) {
       if (m.responde) b.append(el('div', { class: 'cita' }, el('b', {}, m.responde.quien || 'Mensaje'), ' ', m.responde.texto));
       if (m.tipo === 'borrado') b.append('Mensaje borrado.');
       else if (m.tipo === 'cifrado') b.append('Mensaje cifrado. Verifica este dispositivo para leerlo.');
-      else if (m.tipo === 'imagen' || m.tipo === 'video' || m.tipo === 'audio') cuerpoMedia(b, m);
+      else if (m.tipo === 'imagen' || m.tipo === 'video' || m.tipo === 'audio') { if (m.tipo === 'audio') b.classList.add('solo-audio'); cuerpoMedia(b, m); }
       else if (m.tipo === 'archivo') cuerpoArchivo(b, m);
       else b.append(m.texto);
       if (m.editado) b.append(el('span', { class: 'suave', style: 'font-size:.7rem' }, ' (editado)'));

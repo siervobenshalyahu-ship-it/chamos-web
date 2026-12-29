@@ -133,3 +133,8 @@ a { color: var(--cian); }
 .marca h2 { font-size: 1rem; }
 .sello { width: 26px; height: 26px; flex: 0 0 auto; }
 .cabecera .cerrar, .cabecera .tel { font-size: .72rem; padding: 6px 8px; flex: 0 0 auto; }
+
+/* Notas de voz: sin cuadro de color detrás del reproductor */
+.burbuja audio { display: block; width: 260px; max-width: 100%; height: 40px; }
+.burbuja.solo-audio { background: transparent; border-color: transparent; box-shadow: none; padding: 2px 0; }
+.burbuja.solo-audio .h { padding: 0 6px; }
