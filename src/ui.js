@@ -93,15 +93,15 @@ export function pantallaApp(raiz, B, salir) {
   salir = (...a) => { window.onpopstate = null; return salirDeVerdad(...a); };
 
   const cab = el('div', { class: 'cabecera' },
-    el('div', { class: 'marca' }, el('img', { class: 'logo', src: '/img/icono-chamos.png', alt: 'Chamos' }), el('h2', { class: 'neon-titulo' }, 'Chamos')),
-    el('img', { class: 'sello', src: '/img/sello-benshalyahu.webp', alt: 'Sello del desarrollador' }),
+    el('div', { class: 'marca' }, el('img', { class: 'logo', src: '/img/icono-chamos.png', alt: 'Chamos' }), el('h2', { class: 'neon-titulo' }, 'Chamos'), el('img', { class: 'sello', src: '/img/sello-benshalyahu.webp', alt: 'Sello del desarrollador' })),
+    el('button', { class: 'icono tel' + (pestana === 'telefono' ? ' on' : ''), title: 'Mi teléfono', onclick: () => { if (pestana !== 'telefono') ir('telefono', null); } }, 'Mi teléfono'),
     el('button', { class: 'icono cerrar', title: 'Cerrar sesión', onclick: () => { if (confirm('¿Cerrar sesión en este navegador? Tendrás que volver a entrar con tu cuenta.')) salir(); } }, 'Cerrar sesión'));
   const banda = el('div');
   const centro = el('div', { class: 'cuerpo sin-chat' });
   const barra = el('div', { class: 'barra' });
   raiz.append(cab, barra, banda, centro);
 
-  const PESTANAS = [['chats', 'Chats'], ['estados', 'Estados'], ['videos', 'Videos'], ['muro', 'Muro'], ['telefono', 'Mi teléfono']];
+  const PESTANAS = [['chats', 'Chats'], ['estados', 'Estados'], ['videos', 'Videos'], ['muro', 'Muro']];
   function pintarBarra() {
     barra.replaceChildren(...PESTANAS.map(([id, t]) => el('button', { class: id === pestana ? 'on' : '', onclick: () => { if (id !== pestana || salaAbierta) ir(id, null); } }, t)));
   }
@@ -235,7 +235,7 @@ export function pantallaApp(raiz, B, salir) {
       el('button', { class: 'icono', onclick: () => { respondiendo = null; todo(); } }, '✖')) : null;
     chat.append(
       el('div', { class: 'chat-cab' }, el('button', { class: 'icono', onclick: () => history.back() }, 'Atrás'), avatar(s.nombre), el('div', { class: 'nombre' }, s.nombre)),
-      lista, cita, aviso, panel,
+      lista, ...[cita, aviso, panel].filter(Boolean),
       el('div', { class: 'compositor' }, el('button', { class: 'icono', title: 'Adjuntar foto, video o archivo', onclick: () => entrada.click() }, '📎'), entrada, bEmoji, bPunito, caja, bVoz, cancelarVoz, el('button', { class: 'boton', type: 'button', onmousedown: (e) => e.preventDefault(), onclick: enviar }, 'Enviar')));
     lista.scrollTop = lista.scrollHeight;
     chatActual = { id: salaAbierta, async refrescar() { const bajo = lista.scrollHeight - lista.scrollTop - lista.clientHeight < 80; llenar(await B.mensajes(salaAbierta)); if (bajo) lista.scrollTop = lista.scrollHeight; } };
@@ -361,6 +361,7 @@ export function pantallaApp(raiz, B, salir) {
 
   async function todo() {
     pintarBarra(); pintarBanda();
+    const bt = cab.querySelector('.tel'); if (bt) bt.classList.toggle('on', pestana === 'telefono');
     if (pestana === 'chats') { salas = await B.salas(); await pintarChats(); }
     else if (pestana === 'verificar') pintarVerificar();
     else if (pestana === 'estados') pintarPronto('Estados', 'Aquí verás los estados de tus contactos. Está en preparación.');

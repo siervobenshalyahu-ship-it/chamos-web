@@ -110,3 +110,26 @@ a { color: var(--cian); }
 .icono.grabando { box-shadow: 0 0 12px var(--rojo); border-color: var(--rojo); }
 
 .cabecera .cerrar { white-space: nowrap; font-size: .85rem; padding: 8px 12px; border-color: var(--rosa); color: #ffd3e8; box-shadow: 0 0 8px rgba(255,45,149,.45); }
+
+/* Cabecera compacta, pestañas en una sola línea, compositor en dos filas */
+.cabecera { flex-wrap: wrap; gap: 8px; padding: 8px 10px; }
+.cabecera .marca { flex: 1 1 auto; gap: 8px; min-width: 0; }
+.marca img.logo { width: 32px; height: 32px; }
+.marca h2 { font-size: 1.1rem; }
+.sello { width: 30px; height: 30px; }
+.cabecera .cerrar, .cabecera .tel { white-space: nowrap; font-size: .78rem; padding: 6px 10px; }
+.cabecera .tel { border-color: var(--morado); color: #e6d9ff; box-shadow: 0 0 8px rgba(179,136,255,.55); }
+.cabecera .tel.on { background: rgba(179,136,255,.25); color: #fff; box-shadow: 0 0 14px rgba(179,136,255,.95); }
+.barra { flex-wrap: nowrap; gap: 6px; padding: 8px 8px; }
+.barra button { flex: 1 1 0; min-width: 0; padding: 9px 2px; font-size: .88rem; border-radius: 12px; }
+.compositor { flex-wrap: wrap; gap: 6px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); }
+.compositor textarea { order: -1; flex: 1 1 100%; min-height: 44px; }
+.compositor .icono { padding: 6px 9px; }
+.compositor .boton { margin-left: auto; padding: 8px 22px; min-height: 38px; }
+
+.cabecera { flex-wrap: nowrap; gap: 6px; padding: 8px; }
+.cabecera .marca { flex: 1 1 0; gap: 6px; }
+.marca img.logo { width: 28px; height: 28px; }
+.marca h2 { font-size: 1rem; }
+.sello { width: 26px; height: 26px; flex: 0 0 auto; }
+.cabecera .cerrar, .cabecera .tel { font-size: .72rem; padding: 6px 8px; flex: 0 0 auto; }
