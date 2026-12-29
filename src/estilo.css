@@ -138,3 +138,8 @@ a { color: var(--cian); }
 .burbuja audio { display: block; width: 260px; max-width: 100%; height: 40px; }
 .burbuja.solo-audio { background: transparent; border-color: transparent; box-shadow: none; padding: 2px 0; }
 .burbuja.solo-audio .h { padding: 0 6px; }
+/* Compositor: iconos arriba, caja de texto completa en una línea debajo */
+.compositor { gap: 10px 8px; padding: 10px 10px calc(10px + env(safe-area-inset-bottom)); }
+.compositor textarea { order: 2; flex: 1 1 100%; width: 100%; }
+.compositor .boton { order: 1; }
+.compositor .icono { order: 0; padding: 8px 12px; }
