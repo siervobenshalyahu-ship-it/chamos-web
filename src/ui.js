@@ -101,7 +101,7 @@ export function pantallaApp(raiz, B, salir) {
   salir = (...a) => { window.onpopstate = null; return salirDeVerdad(...a); };
 
   const cab = el('div', { class: 'cabecera' },
-    el('div', { class: 'marca' }, el('img', { class: 'logo', src: '/img/icono-chamos.png', alt: 'Chamos' }), el('h2', { class: 'neon-titulo' }, 'Chamos'), el('img', { class: 'sello', src: '/img/sello-benshalyahu.webp', alt: 'Sello del desarrollador' })),
+    el('div', { class: 'marca' }, el('img', { class: 'logo', src: '/img/icono-chamos.png', alt: 'Chamos' }), el('h2', { class: 'neon-titulo' }, 'Chamos', el('small', { class: 'ver' }, ' v3')), el('img', { class: 'sello', src: '/img/sello-benshalyahu.webp', alt: 'Sello del desarrollador' })),
     el('button', { class: 'icono tel' + (pestana === 'telefono' ? ' on' : ''), title: 'Mi teléfono', onclick: () => { if (pestana !== 'telefono') ir('telefono', null); } }, 'Mi teléfono'),
     el('button', { class: 'icono cerrar', title: 'Cerrar sesión', onclick: () => { if (confirm('¿Cerrar sesión en este navegador? Tendrás que volver a entrar con tu cuenta.')) salir(); } }, 'Cerrar sesión'));
   const banda = el('div');

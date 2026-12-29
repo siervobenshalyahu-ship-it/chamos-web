@@ -148,3 +148,5 @@ a { color: var(--cian); }
 html, body, #app { height: 100vh; height: 100dvh; }
 .compositor { padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
 .chat-cab { padding: 8px 12px; }
+
+.marca .ver { font-size: .6rem; color: var(--suave); font-weight: 400; text-shadow: none; }
