@@ -85,7 +85,7 @@ export async function abrir(sesion, avisar) {
         const evs = r.getLiveTimeline().getEvents().filter(interesante);
         const ult = evs[evs.length - 1];
         return {
-          id: r.roomId, nombre: r.name || 'Chat', directo: !!(r.getDMInviter && r.getDMInviter()),
+          id: r.roomId, foto: (() => { try { return r.getMxcAvatarUrl() || (r.getAvatarFallbackMember && r.getAvatarFallbackMember() && r.getAvatarFallbackMember().getMxcAvatarUrl()) || null; } catch (e) { return null; } })(), nombre: r.name || 'Chat', directo: !!(r.getDMInviter && r.getDMInviter()),
           ts: ult ? ult.getTs() : (r.getLastActiveTimestamp ? r.getLastActiveTimestamp() : 0),
           noLeidos: r.getUnreadNotificationCount ? r.getUnreadNotificationCount() : 0,
           ultimo: ult ? resumen(ult) : 'Sin mensajes'

@@ -14,10 +14,17 @@ export function el(tag, props = {}, ...hijos) {
 
 const COLORES = ['#29c5ff', '#ff2d95', '#b6ff00', '#ff9100', '#b388ff', '#ffea00', '#00ff9c', '#3d7bff'];
 function color(t) { let h = 0; for (const c of t) h = (h * 31 + c.charCodeAt(0)) >>> 0; return COLORES[h % COLORES.length]; }
-export function avatar(nombre) {
+const cacheFotos = {};
+let urlFoto = null;
+export function avatar(nombre, mxc) {
   const c = color(nombre || '?');
   const a = el('div', { class: 'avatar' }, (nombre || '?').trim().charAt(0).toUpperCase());
   a.style.background = c; a.style.color = '#001018'; a.style.boxShadow = '0 0 10px ' + c;
+  if (mxc && urlFoto) {
+    const poner = (u) => { if (u) { a.style.background = 'center / cover no-repeat url("' + u + '")'; a.textContent = ''; } };
+    if (cacheFotos[mxc]) poner(cacheFotos[mxc]);
+    else Promise.resolve(urlFoto(mxc, 96, 96)).then(u => { if (u) { cacheFotos[mxc] = u; poner(u); } }).catch(() => {});
+  }
   return a;
 }
 const hora = (ts) => {
@@ -74,6 +81,7 @@ function mensajeError(e) {
 /* ---------- aplicación ---------- */
 export function pantallaApp(raiz, B, salir) {
   raiz.replaceChildren();
+  urlFoto = (m, w, h) => B.urlMedia(m, w, h);
   let pestana = 'chats', salaAbierta = null, salas = [], cuentaVerificada = true, bannerCerrado = false;
   // Botón "atrás" del teléfono: se queda dentro de Chamos (cierra el chat o vuelve a Chats) y nunca saca de la sesión.
   const ir = (p, sala) => { pestana = p; salaAbierta = sala; chatActual = null; respondiendo = null; history.pushState({ p, s: sala }, ''); todo(); };
@@ -120,7 +128,7 @@ export function pantallaApp(raiz, B, salir) {
     if (!salas.length) lista.append(el('div', { class: 'vacio' }, 'Todavía no hay chats. Abre la app Chamos para crear uno.'));
     for (const s of salas) {
       lista.append(el('div', { class: 'sala' + (s.id === salaAbierta ? ' activa' : ''), onclick: () => abrirSala(s.id) },
-        avatar(s.nombre),
+        avatar(s.nombre, s.foto),
         el('div', { class: 'datos' }, el('div', { class: 'nombre' }, s.nombre), el('div', { class: 'ultimo' }, s.ultimo || '')),
         el('div', {}, el('div', { class: 'hora' }, hora(s.ts)), s.noLeidos ? el('div', { class: 'insignia' }, s.noLeidos > 99 ? '99+' : s.noLeidos) : null)));
     }
@@ -234,7 +242,7 @@ export function pantallaApp(raiz, B, salir) {
     const cita = respondiendo ? el('div', { class: 'cita-compo' }, el('div', {}, el('b', {}, 'Respondiendo a ' + (respondiendo.quien || 'mensaje')), el('div', { class: 'suave' }, String(respondiendo.texto).slice(0, 90))),
       el('button', { class: 'icono', onclick: () => { respondiendo = null; todo(); } }, '✖')) : null;
     chat.append(
-      el('div', { class: 'chat-cab' }, el('button', { class: 'icono', onclick: () => history.back() }, 'Atrás'), avatar(s.nombre), el('div', { class: 'nombre' }, s.nombre)),
+      el('div', { class: 'chat-cab' }, el('button', { class: 'icono', onclick: () => history.back() }, 'Atrás'), avatar(s.nombre, s.foto), el('div', { class: 'nombre' }, s.nombre)),
       lista, ...[cita, aviso, panel].filter(Boolean),
       el('div', { class: 'compositor' }, el('button', { class: 'icono', title: 'Adjuntar foto, video o archivo', onclick: () => entrada.click() }, '📎'), entrada, bEmoji, bPunito, caja, bVoz, cancelarVoz, el('button', { class: 'boton', type: 'button', onmousedown: (e) => e.preventDefault(), onclick: enviar }, 'Enviar')));
     lista.scrollTop = lista.scrollHeight;
