@@ -1,7 +1,7 @@
 /* Chamos Web - estilo neón. GPL-3.0-or-later */
 :root {
   --fondo: #070A1F; --panel: #0d1236; --panel2: #121a4a; --texto: #ffffff; --suave: #9fb3ff;
-  --cian: #29c5ff; --rosa: #b388ff; --lima: #29c5ff; --morado: #b388ff; --rojo: #ff4d4d;
+  --cian: #29c5ff; --rosa: var(--morado); --lima: #29c5ff; --morado: #b388ff; --mor-rgb: 179,136,255; --clarito: #e6d9ff; --rojo: #ff4d4d;
   --brillo: 0 0 6px rgba(41,197,255,.9), 0 0 18px rgba(41,197,255,.45);
 }
 * { box-sizing: border-box; }
@@ -74,42 +74,42 @@ a { color: var(--cian); }
 
 /* barra de pestañas arriba, grande, con neón violeta */
 .barra { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 12px 12px; border-bottom: 1.5px solid var(--morado);
-  background: #05071a; box-shadow: 0 2px 18px rgba(179,136,255,.35); }
-.barra button { flex: 0 0 auto; background: rgba(179,136,255,.06); border: 1.5px solid rgba(179,136,255,.7); color: var(--suave); padding: 11px 18px; border-radius: 16px;
-  cursor: pointer; font-size: 1rem; font-weight: 800; box-shadow: 0 0 8px rgba(179,136,255,.55), inset 0 0 8px rgba(179,136,255,.18); }
-.barra button.on { color: #fff; border-color: var(--morado); background: rgba(179,136,255,.22);
-  text-shadow: 0 0 8px rgba(179,136,255,.95); box-shadow: 0 0 14px rgba(179,136,255,.95), 0 0 28px rgba(179,136,255,.5), inset 0 0 10px rgba(179,136,255,.35); }
+  background: #05071a; box-shadow: 0 2px 18px rgba(var(--mor-rgb),.35); }
+.barra button { flex: 0 0 auto; background: rgba(var(--mor-rgb),.06); border: 1.5px solid rgba(var(--mor-rgb),.7); color: var(--suave); padding: 11px 18px; border-radius: 16px;
+  cursor: pointer; font-size: 1rem; font-weight: 800; box-shadow: 0 0 8px rgba(var(--mor-rgb),.55), inset 0 0 8px rgba(var(--mor-rgb),.18); }
+.barra button.on { color: #fff; border-color: var(--morado); background: rgba(var(--mor-rgb),.22);
+  text-shadow: 0 0 8px rgba(var(--mor-rgb),.95); box-shadow: 0 0 14px rgba(var(--mor-rgb),.95), 0 0 28px rgba(var(--mor-rgb),.5), inset 0 0 10px rgba(var(--mor-rgb),.35); }
 .marca { display: flex; align-items: center; gap: 10px; flex: 1; }
 .marca img.logo { width: 40px; height: 40px; border-radius: 10px; box-shadow: 0 0 10px rgba(41,197,255,.7); }
 .marca h2 { margin: 0; font-size: 1.35rem; }
-.sello { width: 38px; height: 38px; border-radius: 50%; box-shadow: 0 0 10px rgba(179,136,255,.7); }
+.sello { width: 38px; height: 38px; border-radius: 50%; box-shadow: 0 0 10px rgba(var(--mor-rgb),.7); }
 .acceso .logo-grande { display: block; margin: 0 auto 10px; width: 84px; height: 84px; border-radius: 20px; box-shadow: 0 0 18px rgba(41,197,255,.8); }
-.acceso .sello-grande { display: block; margin: 18px auto 6px; width: 110px; height: 110px; border-radius: 50%; box-shadow: 0 0 18px rgba(179,136,255,.8); }
+.acceso .sello-grande { display: block; margin: 18px auto 6px; width: 110px; height: 110px; border-radius: 50%; box-shadow: 0 0 18px rgba(var(--mor-rgb),.8); }
 
 /* secciones por venir */
 .pronto { margin: auto; width: min(420px, 92vw); text-align: center; }
 .pronto h3 { margin: 0 0 8px; }
 
 /* chat: respuestas, reacciones, menú, puñito, emojis */
-.burbuja .cita { border-left: 3px solid var(--morado); padding: 2px 8px; margin-bottom: 6px; font-size: .82rem; color: var(--suave); background: rgba(179,136,255,.08); border-radius: 6px; }
+.burbuja .cita { border-left: 3px solid var(--morado); padding: 2px 8px; margin-bottom: 6px; font-size: .82rem; color: var(--suave); background: rgba(var(--mor-rgb),.08); border-radius: 6px; }
 .burbuja .reacs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .reac { background: rgba(255,255,255,.07); border: 1px solid #27327a; border-radius: 12px; padding: 2px 8px; cursor: pointer; font-size: .85rem; }
 .reac.mio { border-color: var(--cian); box-shadow: 0 0 8px rgba(41,197,255,.5); }
 .menu-msg { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid #27327a; }
-.menu-msg button { background: rgba(179,136,255,.12); border: 1px solid rgba(179,136,255,.6); border-radius: 12px; padding: 6px 10px; cursor: pointer; font-size: .9rem; }
+.menu-msg button { background: rgba(var(--mor-rgb),.12); border: 1px solid rgba(var(--mor-rgb),.6); border-radius: 12px; padding: 6px 10px; cursor: pointer; font-size: .9rem; }
 .menu-msg button.peligro { border-color: var(--rojo); color: var(--rojo); }
-.punito { align-self: center; text-align: center; padding: 10px 18px; border-radius: 18px; border: 1.5px solid var(--rosa); box-shadow: 0 0 16px rgba(179,136,255,.6); background: rgba(179,136,255,.08); }
+.punito { align-self: center; text-align: center; padding: 10px 18px; border-radius: 18px; border: 1.5px solid var(--rosa); box-shadow: 0 0 16px rgba(var(--mor-rgb),.6); background: rgba(var(--mor-rgb),.08); }
 .punito span { font-size: 2.2rem; display: block; animation: pum .6s ease-in-out 2; }
 @keyframes pum { 0%,100% { transform: scale(1); } 50% { transform: scale(1.35) rotate(-12deg); } }
 .punito .h { color: var(--suave); font-size: .7rem; }
-.cita-compo { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-top: 1px solid #1c2766; background: rgba(179,136,255,.08); border-left: 3px solid var(--morado); font-size: .85rem; }
+.cita-compo { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-top: 1px solid #1c2766; background: rgba(var(--mor-rgb),.08); border-left: 3px solid var(--morado); font-size: .85rem; }
 .panel-emoji { display: flex; flex-wrap: wrap; gap: 2px; padding: 8px 10px; border-top: 1px solid #1c2766; max-height: 150px; overflow-y: auto; background: #060a26; }
 .panel-emoji button { background: none; border: 0; font-size: 1.5rem; padding: 4px 6px; cursor: pointer; }
 .compositor { align-items: flex-end; }
 .compositor .icono { flex: 0 0 auto; padding: 8px 10px; font-size: 1.15rem; }
 .icono.grabando { box-shadow: 0 0 12px var(--rojo); border-color: var(--rojo); }
 
-.cabecera .cerrar { white-space: nowrap; font-size: .85rem; padding: 8px 12px; border-color: var(--rosa); color: #e6d9ff; box-shadow: 0 0 8px rgba(179,136,255,.45); }
+.cabecera .cerrar { white-space: nowrap; font-size: .85rem; padding: 8px 12px; border-color: var(--rosa); color: var(--clarito); box-shadow: 0 0 8px rgba(var(--mor-rgb),.45); }
 
 /* Cabecera compacta, pestañas en una sola línea, compositor en dos filas */
 .cabecera { flex-wrap: wrap; gap: 8px; padding: 8px 10px; }
@@ -118,8 +118,8 @@ a { color: var(--cian); }
 .marca h2 { font-size: 1.1rem; }
 .sello { width: 30px; height: 30px; }
 .cabecera .cerrar, .cabecera .tel { white-space: nowrap; font-size: .78rem; padding: 6px 10px; }
-.cabecera .tel { border-color: var(--morado); color: #e6d9ff; box-shadow: 0 0 8px rgba(179,136,255,.55); }
-.cabecera .tel.on { background: rgba(179,136,255,.25); color: #fff; box-shadow: 0 0 14px rgba(179,136,255,.95); }
+.cabecera .tel { border-color: var(--morado); color: var(--clarito); box-shadow: 0 0 8px rgba(var(--mor-rgb),.55); }
+.cabecera .tel.on { background: rgba(var(--mor-rgb),.25); color: #fff; box-shadow: 0 0 14px rgba(var(--mor-rgb),.95); }
 .barra { flex-wrap: nowrap; gap: 6px; padding: 8px 8px; }
 .barra button { flex: 1 1 0; min-width: 0; padding: 9px 2px; font-size: .88rem; border-radius: 12px; }
 .compositor { flex-wrap: wrap; gap: 6px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); }
@@ -150,3 +150,17 @@ html, body, #app { height: 100vh; height: 100dvh; }
 .chat-cab { padding: 8px 12px; }
 
 .marca .ver { font-size: .6rem; color: var(--suave); font-weight: 400; text-shadow: none; }
+
+/* Tema azul: el violeta pasa a azul */
+:root[data-tema="azul"] { --morado: #3d9bff; --mor-rgb: 61,155,255; --clarito: #d6ecff; }
+.cabecera .tema { flex: 0 0 auto; padding: 4px 8px; font-size: 1rem; line-height: 1; border-color: var(--morado); }
+.marca h2 { white-space: nowrap; }
+.marca .ver { font-size: .5rem; }
+.cabecera { gap: 5px; padding: 8px 6px; }
+.cabecera .marca { gap: 5px; flex: 1 1 0; min-width: 0; overflow: hidden; }
+.cabecera .cerrar, .cabecera .tel { padding: 6px 7px; font-size: .7rem; }
+.cabecera .tema { padding: 5px 6px; }
+.cabecera .marca { overflow: visible; }
+.sello { flex: 0 0 26px; width: 26px; height: 26px; min-width: 26px; object-fit: cover; }
+.marca img.logo { flex: 0 0 28px; }
+.marca .ver { display: none; }

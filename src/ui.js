@@ -15,6 +15,11 @@ export function el(tag, props = {}, ...hijos) {
 const COLORES = ['#29c5ff', '#b388ff', '#3d7bff', '#8c6bff', '#5ad1ff', '#a06bff'];
 function color(t) { let h = 0; for (const c of t) h = (h * 31 + c.charCodeAt(0)) >>> 0; return COLORES[h % COLORES.length]; }
 const cacheFotos = {};
+export function aplicarTema(t) {
+  document.documentElement.dataset.tema = t;
+  try { localStorage.setItem('chamos-tema', t); } catch (e) {}
+}
+try { aplicarTema(localStorage.getItem('chamos-tema') === 'azul' ? 'azul' : 'violeta'); } catch (e) {}
 let urlFoto = null;
 export function avatar(nombre, mxc) {
   const c = color(nombre || '?');
@@ -102,6 +107,7 @@ export function pantallaApp(raiz, B, salir) {
 
   const cab = el('div', { class: 'cabecera' },
     el('div', { class: 'marca' }, el('img', { class: 'logo', src: '/img/icono-chamos.png', alt: 'Chamos' }), el('h2', { class: 'neon-titulo' }, 'Chamos', el('small', { class: 'ver' }, ' v3')), el('img', { class: 'sello', src: '/img/sello-benshalyahu.webp', alt: 'Sello del desarrollador' })),
+    el('button', { class: 'icono tema', title: 'Cambiar color: violeta o azul', onclick: () => { const nuevo = document.documentElement.dataset.tema === 'azul' ? 'violeta' : 'azul'; aplicarTema(nuevo); } }, '🎨'),
     el('button', { class: 'icono tel' + (pestana === 'telefono' ? ' on' : ''), title: 'Mi teléfono', onclick: () => { if (pestana !== 'telefono') ir('telefono', null); } }, 'Mi teléfono'),
     el('button', { class: 'icono cerrar', title: 'Cerrar sesión', onclick: () => { if (confirm('¿Cerrar sesión en este navegador? Tendrás que volver a entrar con tu cuenta.')) salir(); } }, 'Cerrar sesión'));
   const banda = el('div');
